@@ -26,28 +26,24 @@ if errorlevel 1 (
   )
 )
 
-rem --- prostredi pro pioarduino (jednou) -----------------------------------------
-rem Platforma pioarduino 55.03.313 chce v .platformio\penv sve jadro "pioarduino"
-rem a sve verze balicku. Kdyz tam nejsou, instaluje je behem buildu - jenze to bezi
-rem pres pio.exe z tehoz prostredi a Windows zamcene soubory prepsat nedovoli:
-rem build spadne a balicky zustanou napul, napr. chybi certifi.
-rem Proto se vse nainstaluje predem pres python.exe, dokud pio.exe nebezi.
-rem Seznam = python_deps z builder/penv_setup.py platformy 55.03.313 + pio-lock.
-rem Vypis se uklada do penv_repair.log.
+rem --- prostredi pro pioarduino -------------------------------------------------
+rem Platforma pioarduino na zacatku buildu kontroluje sve Python balicky v
+rem .platformio\penv a chybejici instaluje. To ale bezi pres pio.exe z tehoz
+rem prostredi a Windows zamcene soubory prepsat nedovoli: build spadne
+rem "Failed to install Python dependencies into penv" a balicky zustanou napul.
+rem scripts\prepare_penv.py udela stejnou kontrolu predem, dokud pio.exe nebezi,
+rem doinstaluje chybejici a opravi poskozene. Vypis je i v penv_repair.log.
 rem Pozor: zadne bloky se zavorkami - zavorka v textu by blok v cmd ukoncila.
 set "PENV_PY=%USERPROFILE%\.platformio\penv\Scripts\python.exe"
 set "PENV_LOG=%~dp0penv_repair.log"
 if not exist "%PENV_PY%" goto penv_done
-"%PENV_PY%" -c "import sys, importlib.metadata as m, certifi, charset_normalizer, platformio.package.download; v=lambda n: tuple(int(x) for x in m.version(n).split('.')[:2]); sys.exit(0 if v('pioarduino')>=(6,2) and v('cryptography')[0]==46 and m.version('pio-lock') else 1)" >nul 2>nul
-if not errorlevel 1 goto penv_done
-echo.
-echo Pripravuji prostredi PlatformIO pro pioarduino - jen poprve, chvili to trva...
-"%PENV_PY%" -m pip install "pioarduino>=6.2.0" "littlefs-python>=0.16.0" "fatfs-ng>=0.1.14" "pyyaml>=6.0.2" "rich-click>=1.8.6" "zopfli>=0.2.2" "intelhex>=2.3.0" "rich>=14.0.0" "cryptography>=46.0.7,<47.0.0" "certifi>=2025.8.3" "ecdsa>=0.19.1" "bitstring>=4.3.1" "reedsolo>=1.5.3,<1.8" "esp-idf-size>=2.3.1" "esp-coredump>=1.17.1" "pyelftools>=0.32" "pio-lock>=0.4.3" charset-normalizer > "%PENV_LOG%" 2>&1
+"%PENV_PY%" "%~dp0scripts\prepare_penv.py" > "%PENV_LOG%" 2>&1
 set "PENV_RC=%errorlevel%"
+if "%PENV_RC%"=="0" goto penv_done
 type "%PENV_LOG%"
 echo.
-if "%PENV_RC%"=="0" echo Prostredi pripraveno.
-if not "%PENV_RC%"=="0" echo *** Priprava prostredi selhala - vypis je v penv_repair.log ***
+if "%PENV_RC%"=="10" echo Prostredi PlatformIO pripraveno.
+if not "%PENV_RC%"=="10" echo *** Priprava prostredi selhala - vypis je v penv_repair.log ***
 echo Pokracuj libovolnou klavesou.
 pause >nul
 :penv_done

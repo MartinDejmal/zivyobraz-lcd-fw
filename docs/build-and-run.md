@@ -29,9 +29,11 @@ prostředí a Windows zamčené soubory přepsat nedovolí – build skončí
 `Failed to install Python dependencies into penv` a prostředí zůstane napůl (např.
 `ModuleNotFoundError: No module named 'certifi'`).
 
-`build_firmware.bat` proto před buildem zkontroluje prostředí a případně všechno nainstaluje předem
-přes `python.exe` (seznam = `python_deps` z `builder/penv_setup.py` platformy). Výpis uloží do
-`penv_repair.log` a počká na klávesu. Pokud to selže, zavři VS Code a spusť ho znovu.
+`build_firmware.bat` proto před buildem spustí `scripts/prepare_penv.py` (Pythonem z penv, dokud
+`pio.exe` neběží). Skript vezme seznam balíčků a kontrolu přímo z nainstalované platformy
+(`builder/penv_setup.py`), doinstaluje přes uv, co chybí, a opraví balíčky po přerušené instalaci
+(zdvojené nebo prázdné `*.dist-info`, nenačitatelné `certifi` / `charset_normalizer`). Když něco
+dělal, ukáže výpis (je i v `penv_repair.log`) a počká na klávesu.
 
 Starší pioarduino 55.03.34 tohle neumělo: z adresy `…/v6.1.18.zip` četlo verzi `6.1.18.zip`,
 takže jádro přeinstalovávalo při každém buildu a instalace navíc padala na nesouladu jména
