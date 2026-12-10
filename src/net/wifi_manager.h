@@ -3,6 +3,8 @@
 #include <Arduino.h>
 #include <DNSServer.h>
 
+#include <vector>
+
 #include "project_config.h"
 
 namespace zivyobraz::net {
@@ -14,6 +16,12 @@ enum class WifiState : uint8_t {
   ApMode,
   PortalActive,
   ConnectFailed,
+};
+
+struct ScanEntry {
+  String ssid;
+  int32_t rssi;
+  bool secure;
 };
 
 class WifiManager {
@@ -38,8 +46,15 @@ class WifiManager {
   String apPassword() const;
   String portalIp() const;
 
+  // Networks found right before the config AP was started. Scanning while the
+  // AP runs takes the radio off the AP channel and phones drop the connection,
+  // so the portal serves this list instead of a live scan.
+  const std::vector<ScanEntry>& portalScanResults() const { return portalScan_; }
+  uint32_t portalScanAgeMs() const { return millis() - portalScanAtMs_; }
+
  private:
   bool startApPortal();
+  void scanBeforePortal();
   void stopApPortal();
   String buildApSsid() const;
 
@@ -55,6 +70,8 @@ class WifiManager {
   bool portalActive_{false};
   uint32_t apRetries_{0};
   uint32_t lastReconnectAttemptMs_{0};
+  std::vector<ScanEntry> portalScan_{};
+  uint32_t portalScanAtMs_{0};
 };
 
 }  // namespace zivyobraz::net

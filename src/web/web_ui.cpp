@@ -132,12 +132,27 @@ function pickScan(){
   if(ssid){document.getElementById('c-ssid').value=ssid;}
 }
 var scanTries=0;
+function showScan(d){
+  var sel=document.getElementById('c-scan');
+  sel.innerHTML='<option value="">-- Ručně zadejte SSID nebo vyberte síť --</option>';
+  (d.networks||[]).forEach(function(n){
+    var o=document.createElement('option');
+    o.value=n.ssid;
+    o.textContent=n.ssid+' ('+n.rssi+' dBm'+(n.secure?', zabezpečeno':'')+')';
+    sel.appendChild(o);
+  });
+  var cnt=(d.networks||[]).length;
+  var msg=d.cached?('Nalezeno sítí: '+cnt+' (sken při spuštění konfigurační Wi-Fi). Chybí-li síť, zadej SSID ručně.')
+                  :('WiFi scan dokončen, nalezeno sítí: '+cnt);
+  showM('cm',msg,true);
+}
 function scanWifi(){
   showM('cm','Skenuji Wi-Fi sítě…',true);
   scanTries=0;
   fetch('/api/wifi/scan?start=1').then(function(r){return r.json();}).then(function(d){
     if(!d.ok){showM('cm','Scan selhal: '+(d.error||''),false);return;}
-    setTimeout(pollScan,1500);
+    if(d.scanning){setTimeout(pollScan,1500);return;}
+    showScan(d);
   }).catch(function(){showM('cm','Scan selhal (chyba komunikace)',false);});
 }
 function pollScan(){
@@ -147,17 +162,8 @@ function pollScan(){
       if(++scanTries>20){showM('cm','Scan nedoběhl (timeout)',false);return;}
       setTimeout(pollScan,1000);return;
     }
-    var sel=document.getElementById('c-scan');
-    sel.innerHTML='<option value="">-- Ručně zadejte SSID nebo vyberte síť --</option>';
-    (d.networks||[]).forEach(function(n){
-      var o=document.createElement('option');
-      o.value=n.ssid;
-      o.textContent=n.ssid+' ('+n.rssi+' dBm'+(n.secure?', zabezpečeno':'')+')';
-      sel.appendChild(o);
-    });
-    showM('cm','WiFi scan dokončen, nalezeno sítí: '+((d.networks||[]).length),true);
+    showScan(d);
   }).catch(function(){
-    // The radio hops channels while scanning; a lost request is normal - retry.
     if(++scanTries>20){showM('cm','Scan selhal (chyba komunikace)',false);return;}
     setTimeout(pollScan,1000);
   });
@@ -482,6 +488,33 @@ void WebUI::handleApiRestart() {
 void WebUI::handleApiWifiScan() {
   if (wifi_ == nullptr) {
     server_.send(503, "application/json", F("{\"ok\":false,\"error\":\"wifi not ready\"}"));
+    return;
+  }
+
+  // Config AP running: a live scan would take the radio off the AP channel and
+  // the phone would drop. Serve the list scanned right before the AP started.
+  if (wifi_->isPortalActive()) {
+    String json;
+    json.reserve(1024);
+    json = F("{\"ok\":true,\"cached\":true,\"ageS\":");
+    json += wifi_->portalScanAgeMs() / 1000;
+    json += F(",\"networks\":[");
+    bool first = true;
+    for (const auto& n : wifi_->portalScanResults()) {
+      if (!first) {
+        json += ',';
+      }
+      first = false;
+      json += F("{\"ssid\":\"");
+      json += escapeJson(n.ssid);
+      json += F("\",\"rssi\":");
+      json += n.rssi;
+      json += F(",\"secure\":");
+      json += n.secure ? F("true") : F("false");
+      json += '}';
+    }
+    json += F("]}");
+    server_.send(200, "application/json", json);
     return;
   }
 
