@@ -18,23 +18,24 @@
 
 Piny a parametry každé desky jsou v `include/boards/<deska>.h`. Waveshare desky potřebují OPI PSRAM (framebuffer 450 kB, u 7" 750 kB), env to nastavuje samo. Podsvícení 7" jde jen zapnout/vypnout (EXIO2 na expanderu), stmívat nejde.
 
-Všechny desky používají jednu platformu: **pioarduino 55.03.34** (Arduino-ESP32 3.3, ESP-IDF 5.5).
+Všechny desky používají jednu platformu: **pioarduino 55.03.313** (Arduino-ESP32 3.3.13, ESP-IDF 5.5).
 Oficiální platforma PlatformIO `espressif32` končí u Arduina 2.x a RGB panely potřebují ESP-IDF 5.
 
 ### První build na Windows (jednou)
 
-Pioarduino chce v `%USERPROFILE%\.platformio\penv` své jádro PlatformIO 6.1.18 a své verze balíčků
-(např. `urllib3<2`). Když tam najde jiné (třeba jádro 6.2.0 z VS Code), mění je během buildu. To ale
-běží přes `pio.exe` z téhož prostředí a Windows zamčené soubory přepsat nedovolí – build skončí
+Pioarduino chce v `%USERPROFILE%\.platformio\penv` své jádro (balíček `pioarduino` z PyPI) a své
+verze balíčků. Když tam nejsou, instaluje je během buildu. To ale běží přes `pio.exe` z téhož
+prostředí a Windows zamčené soubory přepsat nedovolí – build skončí
 `Failed to install Python dependencies into penv` a prostředí zůstane napůl (např.
 `ModuleNotFoundError: No module named 'certifi'`).
 
 `build_firmware.bat` proto před buildem zkontroluje prostředí a případně všechno nainstaluje předem
-přes `python.exe`. Výpis uloží do `penv_repair.log` a počká na klávesu. Pokud to selže, zavři VS Code
-a spusť ho znovu.
+přes `python.exe` (seznam = `python_deps` z `builder/penv_setup.py` platformy). Výpis uloží do
+`penv_repair.log` a počká na klávesu. Pokud to selže, zavři VS Code a spusť ho znovu.
 
-Rozšíření PlatformIO IDE ve VS Code může jádro časem vrátit na oficiální verzi – BAT to pak opraví
-znovu. Trvalé řešení: místo PlatformIO IDE používat rozšíření pioarduino.
+Starší pioarduino 55.03.34 tohle neumělo: z adresy `…/v6.1.18.zip` četlo verzi `6.1.18.zip`,
+takže jádro přeinstalovávalo při každém buildu a instalace navíc padala na nesouladu jména
+(`pioarduino-core` vs. `platformio`). Proto 55.03.313.
 
 ## Build všech desek najednou
 
