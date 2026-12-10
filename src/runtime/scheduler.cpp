@@ -12,6 +12,7 @@ constexpr uint32_t kDefaultTickIntervalMs = 90000;
 // PreciseSleep from the server sets the polling period (seconds). Clamp it so a
 // bad value can neither hammer the server nor stall the device for days.
 constexpr uint32_t kMinTickIntervalSec = 15;
+constexpr uint32_t kNetRetryMs = 30000;  // retry after a network failure
 constexpr uint32_t kMaxTickIntervalSec = 24UL * 3600UL;
 constexpr size_t kProbeLimit = 4096;
 }
@@ -91,6 +92,7 @@ void Scheduler::tick() {
       ZO_LOGW("Protocol diagnostic fallback: forcing one cycle timestampCheck=0");
     }
 
+    wifi_->ensureFallbackDns();
     const uint32_t syncStartMs = millis();
     uint32_t renderMs = 0;
     lastProtocolResponse_ = protocol_->performSync(
@@ -127,6 +129,25 @@ void Scheduler::tick() {
     // display.lastRefreshDuration), as zivyobraz-fw 3.2 does.
     const uint32_t syncMs = millis() - syncStartMs;
     protocol_->setLastDurations(syncMs > renderMs ? syncMs - renderMs : 0, renderMs);
+
+    // Network failure (DNS / TCP connect): log the network state, retry in 30 s
+    // instead of a whole interval, and after the second failure in a row
+    // reconnect Wi-Fi so DHCP hands out fresh gateway and DNS.
+    if (lastProtocolResponse_.resultClass == protocol::ProtocolResultClass::NetworkFailure) {
+      ++netFailStreak_;
+      wifi_->logNetworkInfo();
+      if (netFailStreak_ >= 2) {
+        ZO_LOGW("Scheduler: %u network failures in a row, reconnecting Wi-Fi",
+                static_cast<unsigned int>(netFailStreak_));
+        wifi_->reconnect(15000);
+      }
+      if (tickIntervalMs_ > kNetRetryMs) {
+        lastTickMs_ = millis() - (tickIntervalMs_ - kNetRetryMs);
+        ZO_LOGI("Scheduler: next attempt in %lu s", static_cast<unsigned long>(kNetRetryMs / 1000));
+      }
+    } else {
+      netFailStreak_ = 0;
+    }
 
     const uint32_t sleepSec = lastProtocolResponse_.headers.preciseSleepSec;
     if (sleepSec > 0) {

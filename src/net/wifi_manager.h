@@ -33,6 +33,13 @@ class WifiManager {
   void disconnect();
   bool applyConfigAndConnect(const WifiConfig& cfg, uint32_t timeoutMs = 15000);
 
+  // DNS robustness for always-on boards. The router's DNS sometimes stops
+  // answering (lwIP getaddrinfo EAI_FAIL, logged as error -54). A public backup
+  // server lets lwIP fall over to it; it is only set when DHCP gave no backup.
+  void ensureFallbackDns();
+  // Logs gateway and DNS servers - called after a failed request.
+  void logNetworkInfo() const;
+
   WifiState state() const;
   String statusText() const;
   String ssid() const;

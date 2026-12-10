@@ -47,6 +47,7 @@ class Scheduler {
   SchedulerState state_{SchedulerState::Idle};
   uint32_t lastTickMs_{0};
   uint32_t tickIntervalMs_{90000};  // from the PreciseSleep header, default 90 s
+  uint8_t netFailStreak_{0};        // network failures in a row
   net::OtaUpdater ota_{};
   protocol::ProtocolResponse lastProtocolResponse_{};
   String lastRenderResult_{"n/a"};
