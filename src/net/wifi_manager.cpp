@@ -1,7 +1,6 @@
 #include "wifi_manager.h"
 
 #include <WiFi.h>
-#include <esp_netif.h>
 
 #include "diagnostics/log.h"
 
@@ -149,34 +148,6 @@ bool WifiManager::applyConfigAndConnect(const WifiConfig& cfg, uint32_t timeoutM
     startApPortal();
   }
   return ok;
-}
-
-void WifiManager::ensureFallbackDns() {
-  if (WiFi.status() != WL_CONNECTED) {
-    return;
-  }
-  esp_netif_t* netif = esp_netif_get_handle_from_ifkey("WIFI_STA_DEF");
-  if (netif == nullptr) {
-    return;
-  }
-  esp_netif_dns_info_t dns{};
-  if (esp_netif_get_dns_info(netif, ESP_NETIF_DNS_BACKUP, &dns) == ESP_OK &&
-      dns.ip.type == ESP_IPADDR_TYPE_V4 && dns.ip.u_addr.ip4.addr != 0) {
-    return;
-  }
-  dns = {};
-  dns.ip.type = ESP_IPADDR_TYPE_V4;
-  dns.ip.u_addr.ip4.addr = ESP_IP4TOADDR(1, 1, 1, 1);
-  if (esp_netif_set_dns_info(netif, ESP_NETIF_DNS_BACKUP, &dns) == ESP_OK) {
-    ZO_LOGI("Backup DNS set to 1.1.1.1 (primary %s)", WiFi.dnsIP(0).toString().c_str());
-  }
-}
-
-void WifiManager::logNetworkInfo() const {
-  ZO_LOGW("Network: status=%d ip=%s gw=%s dns0=%s dns1=%s rssi=%ld", static_cast<int>(WiFi.status()),
-          WiFi.localIP().toString().c_str(), WiFi.gatewayIP().toString().c_str(),
-          WiFi.dnsIP(0).toString().c_str(), WiFi.dnsIP(1).toString().c_str(),
-          static_cast<long>(WiFi.RSSI()));
 }
 
 WifiState WifiManager::state() const {
