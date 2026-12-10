@@ -99,6 +99,9 @@ void loop() {
   try {
     gWebUI->tick();
     gImprov.tick();
+    if (gDisplay != nullptr) {
+      gDisplay->tick();
+    }
     zivyobraz::sensors::sensorManager().poll();
   } catch (const std::bad_alloc&) {
     ZO_LOGE("Loop: std::bad_alloc from web UI tick (heap free=%u min=%u)",

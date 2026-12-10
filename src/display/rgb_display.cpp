@@ -1,8 +1,8 @@
 #include "board.h"
 
-#if ZO_DISPLAY_BACKEND == ZO_BACKEND_ST7701_RGB
+#if ZO_BACKEND_IS_RGB(ZO_DISPLAY_BACKEND)
 
-#include "st7701_display.h"
+#include "rgb_display.h"
 
 #include <math.h>
 
@@ -25,10 +25,12 @@ constexpr uint16_t kAmber = 0xFDA7;    // color565(255, 180, 60)
 constexpr uint16_t kCyan = 0x07FF;
 constexpr uint16_t kMagenta = 0xF81F;
 
-constexpr uint8_t kTextSize = 2;
+// 12x16 px text on the 480 px panels, 18x24 px on the 800 px ones.
+constexpr uint8_t kTextSize = (ZO_DISPLAY_WIDTH >= 700) ? 3 : 2;
 constexpr int16_t kCharW = 6 * kTextSize;
 constexpr int16_t kCharH = 8 * kTextSize;
-constexpr int16_t kLineH = 24;
+constexpr int16_t kLineH = kCharH + 8;
+constexpr int16_t kMargin = 4 * kTextSize;
 
 struct Line {
   uint16_t color;
@@ -72,11 +74,11 @@ void FramebufferGfx::writeFastHLine(int16_t x, int16_t y, int16_t w, uint16_t co
   }
 }
 
-// --- St7701Display -----------------------------------------------------------
+// --- RgbDisplay --------------------------------------------------------------
 
-St7701Display::St7701Display() : gfx_(ZO_DISPLAY_WIDTH, ZO_DISPLAY_HEIGHT) {}
+RgbDisplay::RgbDisplay() : gfx_(ZO_DISPLAY_WIDTH, ZO_DISPLAY_HEIGHT) {}
 
-bool St7701Display::begin(const DisplayConfig& cfg) {
+bool RgbDisplay::begin(const DisplayConfig& cfg) {
   cfg_ = cfg;
   if (cfg_.width != ZO_DISPLAY_WIDTH || cfg_.height != ZO_DISPLAY_HEIGHT) {
     ZO_LOGE("ST7701: config %ux%u does not match panel %ux%u", cfg_.width, cfg_.height,
@@ -84,20 +86,22 @@ bool St7701Display::begin(const DisplayConfig& cfg) {
     return false;
   }
   if (!panel_.begin(cfg_.width, cfg_.height, cfg_.pins.bl)) {
-    ZO_LOGE("ST7701 init failed");
+    ZO_LOGE("RGB panel init failed");
     return false;
   }
   gfx_.attach(panel_.framebuffer());
   gfx_.setTextWrap(false);
   gfx_.setTextSize(kTextSize);
   gfx_.fillScreen(kBlack);
+  // Backlight only now: until the clear above the framebuffer held random PSRAM content.
+  panel_.setBacklight(100);
   initialized_ = true;
-  ZO_LOGI("ST7701 display initialized %ux%u round=%d", cfg_.width, cfg_.height,
+  ZO_LOGI("RGB display (%s) initialized %ux%u round=%d", cfg_.typeName, cfg_.width, cfg_.height,
           cfg_.round ? 1 : 0);
   return true;
 }
 
-void St7701Display::clear(uint16_t color565) {
+void RgbDisplay::clear(uint16_t color565) {
   if (!initialized_) {
     return;
   }
@@ -105,7 +109,7 @@ void St7701Display::clear(uint16_t color565) {
   lastStatus_ = "";
 }
 
-void St7701Display::drawTestPattern() {
+void RgbDisplay::drawTestPattern() {
   if (!initialized_) {
     return;
   }
@@ -118,8 +122,8 @@ void St7701Display::drawTestPattern() {
   gfx_.fillRect(w, h, w, h, kYellow);
 }
 
-void St7701Display::printLine(int16_t y, uint16_t color, const String& text) {
-  int16_t available = cfg_.width;
+void RgbDisplay::printLine(int16_t y, uint16_t color, const String& text) {
+  int16_t available = cfg_.width - 2 * kMargin;
   if (cfg_.round) {
     // Width of the circle at the vertical middle of this text line.
     const float r = cfg_.width / 2.0f;
@@ -136,13 +140,13 @@ void St7701Display::printLine(int16_t y, uint16_t color, const String& text) {
     shown = shown.substring(0, maxChars - 1) + "~";
   }
   const int16_t textW = static_cast<int16_t>(shown.length()) * kCharW;
-  const int16_t x = cfg_.round ? static_cast<int16_t>((cfg_.width - textW) / 2) : 4;
+  const int16_t x = cfg_.round ? static_cast<int16_t>((cfg_.width - textW) / 2) : kMargin;
   gfx_.setTextColor(color);
   gfx_.setCursor(x, y);
   gfx_.print(shown);
 }
 
-void St7701Display::drawStatusScreen(const StatusSnapshot& status) {
+void RgbDisplay::drawStatusScreen(const StatusSnapshot& status) {
   if (!initialized_) {
     return;
   }
@@ -187,14 +191,14 @@ void St7701Display::drawStatusScreen(const StatusSnapshot& status) {
 
   gfx_.fillScreen(kBlack);
   const int16_t blockH = static_cast<int16_t>(lines.size()) * kLineH;
-  int16_t y = cfg_.round ? static_cast<int16_t>((cfg_.height - blockH) / 2) : 4;
+  int16_t y = cfg_.round ? static_cast<int16_t>((cfg_.height - blockH) / 2) : kMargin;
   for (const auto& line : lines) {
     printLine(y, line.color, line.text);
     y += kLineH;
   }
 }
 
-bool St7701Display::renderIndexed(const image::IndexedFramebuffer& framebuffer, int8_t rotate,
+bool RgbDisplay::renderIndexed(const image::IndexedFramebuffer& framebuffer, int8_t rotate,
                                   bool partialRefresh) {
   if (!initialized_) {
     return false;
@@ -224,11 +228,21 @@ bool St7701Display::renderIndexed(const image::IndexedFramebuffer& framebuffer, 
   return true;
 }
 
-void St7701Display::setBacklight(bool on) {
+void RgbDisplay::setBacklight(bool on) {
   panel_.setBacklight(on ? 100 : 0);
 }
 
-uint16_t St7701Display::mapColorIndex(uint8_t colorIndex) const {
+void RgbDisplay::tick() {
+  // Panels with an I/O expander re-check its outputs (reset / backlight lines)
+  // every 30 s - a brown-out or ESD hit can flip them.
+  if (!initialized_ || millis() - lastMaintainMs_ < 30000) {
+    return;
+  }
+  lastMaintainMs_ = millis();
+  panel_.maintain();
+}
+
+uint16_t RgbDisplay::mapColorIndex(uint8_t colorIndex) const {
   switch (colorIndex) {
     case 0:
       return kWhite;
@@ -249,7 +263,7 @@ uint16_t St7701Display::mapColorIndex(uint8_t colorIndex) const {
   }
 }
 
-bool St7701Display::mapCoordinates(uint16_t srcX, uint16_t srcY, int8_t rotate, uint16_t& outX,
+bool RgbDisplay::mapCoordinates(uint16_t srcX, uint16_t srcY, int8_t rotate, uint16_t& outX,
                                    uint16_t& outY) const {
   if (srcX >= cfg_.width || srcY >= cfg_.height) {
     return false;
@@ -281,4 +295,4 @@ bool St7701Display::mapCoordinates(uint16_t srcX, uint16_t srcY, int8_t rotate, 
 
 }  // namespace zivyobraz::display
 
-#endif  // ZO_DISPLAY_BACKEND == ZO_BACKEND_ST7701_RGB
+#endif  // ZO_BACKEND_IS_RGB(ZO_DISPLAY_BACKEND)

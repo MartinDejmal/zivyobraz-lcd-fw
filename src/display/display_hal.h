@@ -39,6 +39,8 @@ class IDisplay {
   virtual bool renderIndexed(const image::IndexedFramebuffer& framebuffer, int8_t rotate,
                              bool partialRefresh) = 0;
   virtual void setBacklight(bool on) = 0;
+  // Periodic housekeeping from loop() (e.g. re-checking an I/O expander). Optional.
+  virtual void tick() {}
 };
 
 }  // namespace zivyobraz::display

@@ -14,8 +14,9 @@
 | `LaskaKit-ESPD-35` | LaskaKit ESPD-3.5 (ESP32-S3) | ILI9488 480×320 SPI | TFT_eSPI | espressif32 6.13.0 (Arduino 2.x) |
 | `Waveshare-ESP32-S3-Touch-LCD-2_1` | Waveshare ESP32-S3-Touch-LCD-2.1 | ST7701 480×480 RGB, kulatý | esp_lcd + Adafruit GFX | pioarduino 55.03.34 (Arduino 3.3) |
 | `Waveshare-ESP32-S3-Touch-LCD-2_8C` | Waveshare ESP32-S3-Touch-LCD-2.8C | ST7701 480×480 RGB, kulatý | esp_lcd + Adafruit GFX | pioarduino 55.03.34 (Arduino 3.3) |
+| `Waveshare-ESP32-S3-Touch-LCD-7` | Waveshare ESP32-S3-Touch-LCD-7 | ST7262 800×480 RGB + CH422G | esp_lcd + Adafruit GFX | pioarduino 55.03.34 (Arduino 3.3) |
 
-Piny a parametry každé desky jsou v `include/boards/<deska>.h`. Waveshare desky potřebují OPI PSRAM (framebuffer 450 kB), env to nastavuje samo.
+Piny a parametry každé desky jsou v `include/boards/<deska>.h`. Waveshare desky potřebují OPI PSRAM (framebuffer 450 kB, u 7" 750 kB), env to nastavuje samo. Podsvícení 7" jde jen zapnout/vypnout (EXIO2 na expanderu), stmívat nejde.
 
 ## Build všech desek najednou
 

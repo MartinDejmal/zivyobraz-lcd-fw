@@ -63,7 +63,11 @@ A název env přidat do `default_envs` a do matrixu v `.github/workflows/build.y
 Hotovo: `pio run -e Moje-Deska` → `firmware/Moje-Deska/`.
 
 Další Waveshare kulatá deska se stejným zapojením (ST7701) = hlavička se
-`ZO_DISPLAY_BACKEND ZO_BACKEND_ST7701_RGB` + env s `extends = waveshare_s3_round`.
+`ZO_DISPLAY_BACKEND ZO_BACKEND_ST7701_RGB` + env s `extends = waveshare_s3_rgb`.
+
+Další deska s čistým RGB panelem a expanderem CH422G (Waveshare 4.3" / 5") =
+kopie `include/boards/waveshare_s3_lcd7.h` s jejím rozlišením, piny `ZO_RGB_*`,
+časováním a linkami `ZO_EXIO_*` + env s `extends = waveshare_s3_rgb`.
 
 ## 2. Displej, pro který backend ještě není
 
@@ -81,7 +85,7 @@ Další Waveshare kulatá deska se stejným zapojením (ST7701) = hlavička se
 | Makro | Povinné | Význam |
 |---|---|---|
 | `ZO_BOARD_NAME` | ano | identifikace desky pro server a log |
-| `ZO_DISPLAY_BACKEND` | ano | `ZO_BACKEND_TFT_ESPI` / `ZO_BACKEND_SHARP_MIP` / `ZO_BACKEND_ST7701_RGB` |
+| `ZO_DISPLAY_BACKEND` | ano | `ZO_BACKEND_TFT_ESPI` / `ZO_BACKEND_SHARP_MIP` / `ZO_BACKEND_ST7701_RGB` / `ZO_BACKEND_RGB_CH422G` |
 | `ZO_DISPLAY_TYPE` | ano | typ displeje pro server (`display.type`) |
 | `ZO_DISPLAY_WIDTH`, `ZO_DISPLAY_HEIGHT` | ano | rozlišení, které se posílá serveru a alokuje framebuffer |
 | `ZO_DISPLAY_ROTATION` | ne (0) | rotace panelu |

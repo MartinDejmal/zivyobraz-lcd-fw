@@ -2,8 +2,14 @@
 
 #include <Adafruit_GFX.h>
 
+#include "board.h"
 #include "display/display_hal.h"
-#include "st7701_panel.h"
+
+#if ZO_DISPLAY_BACKEND == ZO_BACKEND_ST7701_RGB
+#include "st7701/st7701_panel.h"
+#elif ZO_DISPLAY_BACKEND == ZO_BACKEND_RGB_CH422G
+#include "rgb_ch422g/rgb_ch422g_panel.h"
+#endif
 
 namespace zivyobraz::display {
 
@@ -23,10 +29,20 @@ class FramebufferGfx final : public Adafruit_GFX {
   uint16_t* fb_{nullptr};
 };
 
-// Waveshare ESP32-S3-Touch-LCD-2.1 / 2.8C: round 480x480 ST7701 RGB panel.
-class St7701Display final : public IDisplay {
+// The panel driver this build uses. Each provides begin(width, height, blPin),
+// framebuffer() (RGB565, width*height) and setBacklight(percent).
+#if ZO_DISPLAY_BACKEND == ZO_BACKEND_ST7701_RGB
+using RgbPanel = st7701::St7701Panel;        // Waveshare round 2.1" / 2.8C
+#elif ZO_DISPLAY_BACKEND == ZO_BACKEND_RGB_CH422G
+using RgbPanel = rgb_ch422g::RgbCh422gPanel;  // Waveshare 7" (4.3" / 5" family)
+#endif
+
+// RGB parallel panels driven by esp_lcd: one RGB565 framebuffer in PSRAM that
+// is drawn into directly (Adafruit GFX for text). Round panels keep the status
+// screen inside the circle.
+class RgbDisplay final : public IDisplay {
  public:
-  St7701Display();
+  RgbDisplay();
   bool begin(const DisplayConfig& cfg) override;
   void clear(uint16_t color565) override;
   void drawTestPattern() override;
@@ -34,6 +50,7 @@ class St7701Display final : public IDisplay {
   bool renderIndexed(const image::IndexedFramebuffer& framebuffer, int8_t rotate,
                      bool partialRefresh) override;
   void setBacklight(bool on) override;
+  void tick() override;
 
  private:
   void printLine(int16_t y, uint16_t color, const String& text);
@@ -42,10 +59,11 @@ class St7701Display final : public IDisplay {
                       uint16_t& outY) const;
 
   DisplayConfig cfg_{};
-  st7701::St7701Panel panel_{};
+  RgbPanel panel_{};
   FramebufferGfx gfx_;
   bool initialized_{false};
   String lastStatus_{};  // last drawn status screen, to skip identical redraws
+  uint32_t lastMaintainMs_{0};
 };
 
 }  // namespace zivyobraz::display

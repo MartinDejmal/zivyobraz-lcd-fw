@@ -24,7 +24,7 @@ Funkčně odpovídá e-ink firmwaru zivyobraz-fw 3.2 (serveru se hlásí jako ve
 - `src/protocol/*`: request/response kompatibilita a streamování HTTP body.
 - `src/image/*`: signaturový probe a dekódování `Z1/Z2/Z3`.
 - `include/boards/*`: definice desek (piny, displej, backend) – jedna hlavička na desku.
-- `src/display/*`: HAL + backendy (TFT_eSPI, Sharp MIP, ST7701 RGB) a factory.
+- `src/display/*`: HAL + backendy (TFT_eSPI, Sharp MIP, RGB panely ST7701 a CH422G) a factory.
 - `src/net/wifi_manager.*`: STA připojení, reconnect, AP portal a captive DNS.
 - `src/config/config_manager.*`: runtime konfigurace + perzistence v NVS (`Preferences`).
 - `src/web/web_ui.*`: SPA + REST endpointy pro správu zařízení.
@@ -58,6 +58,7 @@ Výchozí hodnoty jsou v `ConfigManager::loadDefaults()` a část konfigurace je
 | `LaskaKit-ESPD-35` | LaskaKit ESPD-3.5 | ILI9488 480×320 |
 | `Waveshare-ESP32-S3-Touch-LCD-2_1` | Waveshare ESP32-S3-Touch-LCD-2.1 | kulatý ST7701 480×480 |
 | `Waveshare-ESP32-S3-Touch-LCD-2_8C` | Waveshare ESP32-S3-Touch-LCD-2.8C | kulatý ST7701 480×480 |
+| `Waveshare-ESP32-S3-Touch-LCD-7` | Waveshare ESP32-S3-Touch-LCD-7 | 7" RGB 800×480 (ST7262) |
 
 Přidání další desky: [`docs/adding-a-board.md`](docs/adding-a-board.md).
 

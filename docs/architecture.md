@@ -45,7 +45,9 @@
 - Backendy (kompiluje se vždy jen ten zvolený):
   - `tft_espi_display.*` – SPI TFT přes TFT_eSPI (ST7789, ILI9488); TFT_eSPI čte nastavení z hlavičky desky přes `include/tft_setup.h`.
   - `sharp_mip_display.*` – Sharp Memory-in-Pixel přes U8g2.
-  - `st7701/*` – ST7701 RGB panel přes `esp_lcd` (Waveshare kulaté 480×480), framebuffer v PSRAM + bounce buffery, text přes Adafruit GFX.
+  - `rgb_display.*` – společný displej pro RGB panely přes `esp_lcd`: framebuffer v PSRAM + bounce buffery, text přes Adafruit GFX. Panel vybírá backend:
+    - `st7701/*` – ST7701 (Waveshare kulaté 2.1" / 2.8C, 480×480), init sekvence přes SPI + TCA9554.
+    - `rgb_ch422g/*` – čistý RGB panel bez init sekvence + expander CH422G (Waveshare 7" 800×480; stejná rodina jako 4.3" / 5").
 - Render indexovaných barev (0..6) na RGB565 a mapování souřadnic podle rotace.
 
 ### Runtime orchestrace

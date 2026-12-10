@@ -21,6 +21,7 @@ jobs:
           - LaskaKit-ESPD-35
           - Waveshare-ESP32-S3-Touch-LCD-2_1
           - Waveshare-ESP32-S3-Touch-LCD-2_8C
+          - Waveshare-ESP32-S3-Touch-LCD-7
 
     steps:
       - uses: actions/checkout@v4

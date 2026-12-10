@@ -28,6 +28,7 @@ Funkčně ale odpovídá verzi 3.2, a proto se serveru hlásí jako `fwVersion` 
 | ESP32 DevKit | SDA 21, SCL 22 | – |
 | ESP32-C3 + Sharp | vypnuto (doplnit `ZO_I2C_SDA/SCL` podle zapojení) | – |
 | Waveshare 2.1" / 2.8C | SDA 15, SCL 7 (sdílená sběrnice s expanderem) | – |
+| Waveshare 7" | SDA 8, SCL 9 (sdílená s CH422G a dotykem GT911) | – |
 
 Senzor se hledá jednou po startu, v pořadí SHT4x → BME280 → SCD4x → STCC4.
 Použije se první nalezený. Hodnota se čte každých 10 s a posílá se s každou synchronizací.

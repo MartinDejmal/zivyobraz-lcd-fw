@@ -16,6 +16,7 @@ class St7701Panel {
   uint16_t* framebuffer() const { return fb_; }
 
   void setBacklight(uint8_t percent);
+  void maintain() {}  // nothing to re-check on these boards
 
  private:
   bool initExpander();
