@@ -91,6 +91,25 @@ ProbeResult probeSignature(IByteStream& source, size_t probeLimit) {
   return result;
 }
 
+// zivyobraz-fw accepts a Z stream that ends early when at least 95 % of the
+// pixels arrived (the server sometimes leaves out the last run); the rest is
+// filled white. Same rule here, so a missing last pixel does not drop the image.
+bool acceptShortZStream(IndexedFramebuffer& framebuffer, size_t pixelPos, DecodeResult& result) {
+  const size_t totalPixels = framebuffer.pixelCount();
+  if (pixelPos < totalPixels * 95 / 100) {
+    return false;
+  }
+  ZO_LOGW("Z stream ended early: %u/%u pixels, rest filled white", static_cast<unsigned>(pixelPos),
+          static_cast<unsigned>(totalPixels));
+  for (size_t p = pixelPos; p < totalPixels; ++p) {
+    framebuffer.setPixel(static_cast<uint16_t>(p % framebuffer.width()),
+                         static_cast<uint16_t>(p / framebuffer.width()), 0);
+  }
+  result.status = DecodeStatus::Ok;
+  result.success = true;
+  return true;
+}
+
 DecodeResult decodeRleRuns(IByteStream& source, IndexedFramebuffer& framebuffer, uint8_t colorShift,
                            uint8_t countMask, uint8_t maxColor) {
   DecodeResult result;
@@ -100,6 +119,9 @@ DecodeResult decodeRleRuns(IByteStream& source, IndexedFramebuffer& framebuffer,
   while (pixelPos < totalPixels) {
     const int runValue = source.readByte();
     if (runValue < 0) {
+      if (acceptShortZStream(framebuffer, pixelPos, result)) {
+        return result;
+      }
       result.status = DecodeStatus::TruncatedData;
       result.errorMessage = "Unexpected EOF in runs";
       return result;
@@ -345,6 +367,9 @@ DecodeResult ImageDecoderFacade::decodeZ1(IByteStream& source, IndexedFramebuffe
   while (pixelPos < totalPixels) {
     const int colorValue = source.readByte();
     if (colorValue < 0) {
+      if (acceptShortZStream(framebuffer, pixelPos, result)) {
+        return result;
+      }
       result.status = DecodeStatus::TruncatedData;
       result.errorMessage = "Unexpected EOF in Z1 color";
       return result;
