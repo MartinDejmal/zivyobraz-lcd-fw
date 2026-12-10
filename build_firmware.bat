@@ -39,7 +39,10 @@ if not exist "%PENV_PY%" goto penv_done
 if not errorlevel 1 goto penv_done
 echo Instaluji / opravuji jadro PlatformIO pro pioarduino 6.1.18 ...
 echo Pokud to selze, zavri VS Code a spust build znovu.
-"%PENV_PY%" -m pip install -U "platformio @ https://github.com/pioarduino/platformio-core/archive/refs/tags/v6.1.18.zip" certifi charset-normalizer
+rem --force-reinstall: po nepovedenem pokusu muze zustat zaznam "nainstalovano",
+rem i kdyz soubory chybi - pip by pak napsal "already satisfied" a nic neopravil.
+"%PENV_PY%" -m pip install --force-reinstall "platformio @ https://github.com/pioarduino/platformio-core/archive/refs/tags/v6.1.18.zip" certifi charset-normalizer
+if errorlevel 1 echo *** Oprava jadra selhala - posli prosim vypis vyse ***
 echo.
 :penv_done
 

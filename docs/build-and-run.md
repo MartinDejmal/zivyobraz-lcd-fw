@@ -28,7 +28,7 @@ Když build běží přes `pio.exe` z téhož prostředí, Windows nedovolí sou
 `Error: Failed to install Python dependencies into penv`. Řešení: zavřít VS Code a jednou spustit
 
 ```
-"%USERPROFILE%\.platformio\penv\Scripts\python.exe" -m pip install -U "platformio @ https://github.com/pioarduino/platformio-core/archive/refs/tags/v6.1.18.zip" certifi charset-normalizer
+"%USERPROFILE%\.platformio\penv\Scripts\python.exe" -m pip install --force-reinstall "platformio @ https://github.com/pioarduino/platformio-core/archive/refs/tags/v6.1.18.zip" certifi charset-normalizer
 ```
 
 `build_firmware.bat` tohle dělá sám, když jádro chybí nebo nejde načíst (např. `ModuleNotFoundError: No module named 'certifi'` po nepovedeném pokusu).
