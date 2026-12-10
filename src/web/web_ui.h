@@ -45,6 +45,8 @@ class WebUI {
   net::WifiManager* wifi_{nullptr};
   const image::IndexedFramebuffer* previewFramebuffer_{nullptr};
   bool hasPreview_{false};
+  bool pendingWifiApply_{false};      // set by POST /api/config, applied in tick()
+  uint32_t pendingWifiApplyAtMs_{0};
 };
 
 }  // namespace zivyobraz::web

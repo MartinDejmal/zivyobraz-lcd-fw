@@ -6,6 +6,7 @@
 #include "display/display_hal.h"
 #include "image/image_decoder.h"
 #include "image/indexed_framebuffer.h"
+#include "net/ota_updater.h"
 #include "net/wifi_manager.h"
 #include "protocol/protocol_compat.h"
 #include "web/web_ui.h"
@@ -45,6 +46,8 @@ class Scheduler {
   web::WebUI* webUI_{nullptr};
   SchedulerState state_{SchedulerState::Idle};
   uint32_t lastTickMs_{0};
+  uint32_t tickIntervalMs_{90000};  // from the PreciseSleep header, default 90 s
+  net::OtaUpdater ota_{};
   protocol::ProtocolResponse lastProtocolResponse_{};
   String lastRenderResult_{"n/a"};
   bool pendingDiagnosticImageFetch_{false};

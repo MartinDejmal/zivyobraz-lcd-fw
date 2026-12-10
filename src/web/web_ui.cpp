@@ -131,19 +131,42 @@ function pickScan(){
   var ssid=document.getElementById('c-scan').value;
   if(ssid){document.getElementById('c-ssid').value=ssid;}
 }
+var scanTries=0;
+function showScan(d){
+  var sel=document.getElementById('c-scan');
+  sel.innerHTML='<option value="">-- Ručně zadejte SSID nebo vyberte síť --</option>';
+  (d.networks||[]).forEach(function(n){
+    var o=document.createElement('option');
+    o.value=n.ssid;
+    o.textContent=n.ssid+' ('+n.rssi+' dBm'+(n.secure?', zabezpečeno':'')+')';
+    sel.appendChild(o);
+  });
+  var cnt=(d.networks||[]).length;
+  var msg=d.cached?('Nalezeno sítí: '+cnt+' (sken při spuštění konfigurační Wi-Fi). Chybí-li síť, zadej SSID ručně.')
+                  :('WiFi scan dokončen, nalezeno sítí: '+cnt);
+  showM('cm',msg,true);
+}
 function scanWifi(){
+  showM('cm','Skenuji Wi-Fi sítě…',true);
+  scanTries=0;
+  fetch('/api/wifi/scan?start=1').then(function(r){return r.json();}).then(function(d){
+    if(!d.ok){showM('cm','Scan selhal: '+(d.error||''),false);return;}
+    if(d.scanning){setTimeout(pollScan,1500);return;}
+    showScan(d);
+  }).catch(function(){showM('cm','Scan selhal (chyba komunikace)',false);});
+}
+function pollScan(){
   fetch('/api/wifi/scan').then(function(r){return r.json();}).then(function(d){
     if(!d.ok){showM('cm','Scan selhal: '+(d.error||''),false);return;}
-    var sel=document.getElementById('c-scan');
-    sel.innerHTML='<option value="">-- Ručně zadejte SSID nebo vyberte síť --</option>';
-    (d.networks||[]).forEach(function(n){
-      var o=document.createElement('option');
-      o.value=n.ssid;
-      o.textContent=n.ssid+' ('+n.rssi+' dBm'+(n.secure?', zabezpečeno':'')+')';
-      sel.appendChild(o);
-    });
-    showM('cm','WiFi scan dokončen, nalezeno sítí: '+((d.networks||[]).length),true);
-  }).catch(function(){showM('cm','Scan selhal (chyba komunikace)',false);});
+    if(d.scanning){
+      if(++scanTries>20){showM('cm','Scan nedoběhl (timeout)',false);return;}
+      setTimeout(pollScan,1000);return;
+    }
+    showScan(d);
+  }).catch(function(){
+    if(++scanTries>20){showM('cm','Scan selhal (chyba komunikace)',false);return;}
+    setTimeout(pollScan,1000);
+  });
 }
 
 function saveCfg(){
@@ -153,10 +176,10 @@ function saveCfg(){
           +'&https='+(document.getElementById('c-https').checked?'1':'0');
   fetch('/api/config',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:body})
   .then(function(r){return r.json();}).then(function(d){
-    var msg=d.ok?'Konfigurace uložena. ':'Chyba: '+(d.error||'');
-    if(d.ok&&d.connected){msg+='WiFi připojeno, AP režim vypnut.';}
-    if(d.ok&&!d.connected){msg+='Připojení selhalo, AP režim zůstává aktivní.';}
-    showM('cm',msg,d.ok&&!!d.connected);
+    if(!d.ok){showM('cm','Chyba: '+(d.error||''),false);return;}
+    showM('cm','Konfigurace uložena, připojuji se k síti „'+document.getElementById('c-ssid').value+
+      '“. Při úspěchu se konfigurační Wi-Fi vypne – novou IP adresu najdeš na displeji. '+
+      'Pokud se připojení nepovede, konfigurační Wi-Fi zůstane zapnutá.',true);
   }).catch(function(){showM('cm','Chyba komunikace',false);});
 }
 function showM(id,txt,ok){
@@ -238,6 +261,13 @@ void WebUI::begin(config::ConfigManager* config, net::WifiManager* wifi) {
 
 void WebUI::tick() {
   server_.handleClient();
+
+  // Deferred from handleApiConfig(): give the HTTP response time to leave.
+  if (pendingWifiApply_ && millis() - pendingWifiApplyAtMs_ > 500 && wifi_ != nullptr &&
+      config_ != nullptr) {
+    pendingWifiApply_ = false;
+    wifi_->applyConfigAndConnect(config_->get().wifi, 15000);
+  }
 }
 
 void WebUI::updatePreview(const image::IndexedFramebuffer& framebuffer) {
@@ -433,14 +463,12 @@ void WebUI::handleApiConfig() {
     return;
   }
 
-  const bool connected = wifi_->applyConfigAndConnect(config_->get().wifi, 15000);
-  String json = F("{\"ok\":true,\"connected\":");
-  json += connected ? F("true") : F("false");
-  json += F(",\"portalActive\":");
-  json += wifi_->isPortalActive() ? F("true") : F("false");
-  json += F("}");
-
-  server_.send(200, "application/json", json);
+  // Answer first, connect afterwards (in tick()): connecting switches the radio
+  // and stops the AP, so a response sent after that never reaches a phone that
+  // is attached to the AP ("Software caused connection abort").
+  server_.send(200, "application/json", F("{\"ok\":true,\"pending\":true}"));
+  pendingWifiApply_ = true;
+  pendingWifiApplyAtMs_ = millis();
 }
 
 // ---------------------------------------------------------------------------
@@ -453,23 +481,82 @@ void WebUI::handleApiRestart() {
 }
 
 
+// GET /api/wifi/scan?start=1  -> start an async scan, returns {"ok":true,"scanning":true}
+// GET /api/wifi/scan          -> {"scanning":true} while running, then the network list.
+// Asynchronous on purpose: a blocking scan holds the HTTP request for seconds while
+// the radio hops channels, and phones / captive-portal browsers drop the request.
 void WebUI::handleApiWifiScan() {
   if (wifi_ == nullptr) {
     server_.send(503, "application/json", F("{\"ok\":false,\"error\":\"wifi not ready\"}"));
     return;
   }
 
-  const int count = WiFi.scanNetworks(false, true);
-  if (count < 0) {
-    server_.send(500, "application/json", F("{\"ok\":false,\"error\":\"scan failed\"}"));
+  // Config AP running: a live scan would take the radio off the AP channel and
+  // the phone would drop. Serve the list scanned right before the AP started.
+  if (wifi_->isPortalActive()) {
+    String json;
+    json.reserve(1024);
+    json = F("{\"ok\":true,\"cached\":true,\"ageS\":");
+    json += wifi_->portalScanAgeMs() / 1000;
+    json += F(",\"networks\":[");
+    bool first = true;
+    for (const auto& n : wifi_->portalScanResults()) {
+      if (!first) {
+        json += ',';
+      }
+      first = false;
+      json += F("{\"ssid\":\"");
+      json += escapeJson(n.ssid);
+      json += F("\",\"rssi\":");
+      json += n.rssi;
+      json += F(",\"secure\":");
+      json += n.secure ? F("true") : F("false");
+      json += '}';
+    }
+    json += F("]}");
+    server_.send(200, "application/json", json);
     return;
   }
 
+  const bool start = server_.hasArg("start");
+  int state = WiFi.scanComplete();  // >=0 results, -1 running, -2 not started/failed
+
+  if (start || state == WIFI_SCAN_FAILED) {
+    if (state == WIFI_SCAN_RUNNING) {
+      server_.send(200, "application/json", F("{\"ok\":true,\"scanning\":true}"));
+      return;
+    }
+    WiFi.scanDelete();
+    if ((WiFi.getMode() & WIFI_MODE_STA) == 0) {
+      WiFi.mode(WiFi.getMode() == WIFI_MODE_AP ? WIFI_AP_STA : WIFI_STA);
+    }
+    state = WiFi.scanNetworks(true /*async*/, true /*show hidden*/);
+    if (state == WIFI_SCAN_FAILED) {
+      ZO_LOGW("Wi-Fi scan start failed (mode=%d status=%d)", static_cast<int>(WiFi.getMode()),
+              static_cast<int>(WiFi.status()));
+      server_.send(500, "application/json", F("{\"ok\":false,\"error\":\"scan start failed\"}"));
+      return;
+    }
+    ZO_LOGI("Wi-Fi scan started");
+    server_.send(200, "application/json", F("{\"ok\":true,\"scanning\":true}"));
+    return;
+  }
+
+  if (state == WIFI_SCAN_RUNNING) {
+    server_.send(200, "application/json", F("{\"ok\":true,\"scanning\":true}"));
+    return;
+  }
+
+  const int count = state;
+  ZO_LOGI("Wi-Fi scan done: %d networks", count);
   String json;
   json.reserve(1024);
   json = F("{\"ok\":true,\"networks\":[");
   for (int i = 0; i < count; ++i) {
-    if (i > 0) {
+    if (WiFi.SSID(i).isEmpty()) {
+      continue;  // hidden network, nothing to pick
+    }
+    if (json[json.length() - 1] != '[') {
       json += ',';
     }
     json += F("{\"ssid\":\"");
@@ -527,7 +614,7 @@ void WebUI::handleCaptiveRedirect() {
 // ---------------------------------------------------------------------------
 
 void WebUI::colorIndexToRgb(uint8_t index, uint8_t& r, uint8_t& g, uint8_t& b) {
-  // Matches the mapping in St7789Display::mapColorIndex().
+  // Matches the mapping in the display backends (mapColorIndex()).
   switch (index) {
     case 0: r = 255; g = 255; b = 255; return;  // WHITE
     case 1: r = 0;   g = 0;   b = 0;   return;  // BLACK

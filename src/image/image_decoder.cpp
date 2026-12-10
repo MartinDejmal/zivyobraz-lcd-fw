@@ -1,5 +1,8 @@
 #include "image_decoder.h"
 
+#include <pngle.h>
+
+#include <string.h>
 #include <vector>
 
 #include "diagnostics/log.h"
@@ -88,6 +91,25 @@ ProbeResult probeSignature(IByteStream& source, size_t probeLimit) {
   return result;
 }
 
+// zivyobraz-fw accepts a Z stream that ends early when at least 95 % of the
+// pixels arrived (the server sometimes leaves out the last run); the rest is
+// filled white. Same rule here, so a missing last pixel does not drop the image.
+bool acceptShortZStream(IndexedFramebuffer& framebuffer, size_t pixelPos, DecodeResult& result) {
+  const size_t totalPixels = framebuffer.pixelCount();
+  if (pixelPos < totalPixels * 95 / 100) {
+    return false;
+  }
+  ZO_LOGW("Z stream ended early: %u/%u pixels, rest filled white", static_cast<unsigned>(pixelPos),
+          static_cast<unsigned>(totalPixels));
+  for (size_t p = pixelPos; p < totalPixels; ++p) {
+    framebuffer.setPixel(static_cast<uint16_t>(p % framebuffer.width()),
+                         static_cast<uint16_t>(p / framebuffer.width()), 0);
+  }
+  result.status = DecodeStatus::Ok;
+  result.success = true;
+  return true;
+}
+
 DecodeResult decodeRleRuns(IByteStream& source, IndexedFramebuffer& framebuffer, uint8_t colorShift,
                            uint8_t countMask, uint8_t maxColor) {
   DecodeResult result;
@@ -97,6 +119,9 @@ DecodeResult decodeRleRuns(IByteStream& source, IndexedFramebuffer& framebuffer,
   while (pixelPos < totalPixels) {
     const int runValue = source.readByte();
     if (runValue < 0) {
+      if (acceptShortZStream(framebuffer, pixelPos, result)) {
+        return result;
+      }
       result.status = DecodeStatus::TruncatedData;
       result.errorMessage = "Unexpected EOF in runs";
       return result;
@@ -141,6 +166,149 @@ DecodeResult decodeRleRuns(IByteStream& source, IndexedFramebuffer& framebuffer,
   return result;
 }
 
+// --- PNG (pngle, streaming) -------------------------------------------------
+
+// RGBA -> palette index of the 7-colour scheme (0 white, 1 black, 2 red,
+// 3 yellow, 4 green, 5 blue, 6 orange). Same thresholds as zivyobraz-fw TYPE_7C.
+uint8_t rgbaToColorIndex(uint8_t r, uint8_t g, uint8_t b, uint8_t a) {
+  if (a == 0) {
+    return 0;  // transparent = white
+  }
+  if (r > 200 && g > 80 && g < 180 && b < 80) {
+    return 6;
+  }
+  if (r > 128 && r > (g + 80) && r > (b + 80)) {
+    return 2;
+  }
+  if (r > 128 && g > 128 && b < 80) {
+    return 3;
+  }
+  if (g > 128 && g > (r + 80) && g > (b + 80)) {
+    return 4;
+  }
+  if (b > 128 && b > (r + 80) && b > (g + 80)) {
+    return 5;
+  }
+  const uint8_t gray = static_cast<uint8_t>((r * 77 + g * 150 + b * 29) >> 8);
+  return (gray <= 160) ? 1 : 0;
+}
+
+struct PngContext {
+  IndexedFramebuffer* fb{nullptr};
+  size_t pixels{0};
+  size_t outOfBounds{0};
+  uint32_t width{0};
+  uint32_t height{0};
+  bool done{false};
+};
+
+void pngOnInit(pngle_t* png, uint32_t w, uint32_t h) {
+  auto* ctx = static_cast<PngContext*>(pngle_get_user_data(png));
+  ctx->width = w;
+  ctx->height = h;
+  if (w != ctx->fb->width() || h != ctx->fb->height()) {
+    ZO_LOGW("PNG %lux%lu differs from display %ux%u, extra pixels are clipped",
+            static_cast<unsigned long>(w), static_cast<unsigned long>(h), ctx->fb->width(),
+            ctx->fb->height());
+  }
+  ctx->fb->fill(0);
+}
+
+void pngOnDraw(pngle_t* png, uint32_t x, uint32_t y, uint32_t w, uint32_t h, const uint8_t rgba[4]) {
+  auto* ctx = static_cast<PngContext*>(pngle_get_user_data(png));
+  const uint8_t color = rgbaToColorIndex(rgba[0], rgba[1], rgba[2], rgba[3]);
+  // w/h > 1 only for interlaced (Adam7) previews - fill the whole block.
+  for (uint32_t dy = 0; dy < h; ++dy) {
+    for (uint32_t dx = 0; dx < w; ++dx) {
+      const uint32_t px = x + dx;
+      const uint32_t py = y + dy;
+      if (px >= ctx->fb->width() || py >= ctx->fb->height()) {
+        ctx->outOfBounds++;
+        continue;
+      }
+      ctx->fb->setPixel(static_cast<uint16_t>(px), static_cast<uint16_t>(py), color);
+    }
+  }
+  ctx->pixels++;
+  if ((ctx->pixels & 0x3FFF) == 0) {
+    yield();
+  }
+}
+
+void pngOnDone(pngle_t* png) {
+  static_cast<PngContext*>(pngle_get_user_data(png))->done = true;
+}
+
+DecodeResult decodePng(IByteStream& source, IndexedFramebuffer& framebuffer) {
+  DecodeResult result;
+  result.format = ImageFormat::Png;
+
+  pngle_t* png = pngle_new();
+  if (png == nullptr) {
+    result.status = DecodeStatus::FramebufferError;
+    result.errorMessage = "PNG decoder alloc failed";
+    return result;
+  }
+  PngContext ctx;
+  ctx.fb = &framebuffer;
+  pngle_set_user_data(png, &ctx);
+  pngle_set_init_callback(png, pngOnInit);
+  pngle_set_draw_callback(png, pngOnDraw);
+  pngle_set_done_callback(png, pngOnDone);
+
+  // The probe consumed the first two signature bytes (0x89 'P').
+  constexpr size_t kBufSize = 1024;
+  uint8_t buf[kBufSize];
+  buf[0] = kPngSig0;
+  buf[1] = kPngSig1;
+  size_t have = 2;
+  bool eof = false;
+
+  while (!ctx.done) {
+    while (!eof && have < kBufSize) {
+      const int b = source.readByte();
+      if (b < 0) {
+        eof = true;
+        break;
+      }
+      buf[have++] = static_cast<uint8_t>(b);
+      result.bytesConsumed++;
+    }
+    if (have == 0) {
+      break;  // EOF and nothing buffered
+    }
+    const int eaten = pngle_feed(png, buf, have);
+    if (eaten < 0) {
+      result.status = DecodeStatus::InvalidData;
+      result.errorMessage = String("PNG: ") + pngle_error(png);
+      pngle_destroy(png);
+      return result;
+    }
+    if (eaten == 0 && eof) {
+      break;  // decoder wants more data but the stream ended
+    }
+    if (static_cast<size_t>(eaten) < have) {
+      memmove(buf, buf + eaten, have - eaten);
+    }
+    have -= static_cast<size_t>(eaten);
+  }
+  pngle_destroy(png);
+
+  result.pixelsDecoded = ctx.pixels;
+  if (!ctx.done) {
+    result.status = DecodeStatus::TruncatedData;
+    result.errorMessage = "PNG stream ended early";
+    return result;
+  }
+  if (ctx.outOfBounds > 0) {
+    ZO_LOGW("PNG: %u pixels outside the display were clipped",
+            static_cast<unsigned int>(ctx.outOfBounds));
+  }
+  result.status = DecodeStatus::Ok;
+  result.success = true;
+  return result;
+}
+
 }  // namespace
 
 DecodeResult ImageDecoderFacade::decode(IByteStream& source, IndexedFramebuffer& framebuffer,
@@ -162,14 +330,13 @@ DecodeResult ImageDecoderFacade::decode(IByteStream& source, IndexedFramebuffer&
           static_cast<unsigned int>(probe.signatureOffset),
           static_cast<unsigned int>(probe.scannedBytes));
 
+  VectorReplayStream decodeStream(probe.replayAfterSignature, source);
+
   if (probe.format == ImageFormat::Png) {
-    result.status = DecodeStatus::RecognizedNotImplemented;
-    result.recognizedButNotImplemented = true;
-    result.errorMessage = "PNG recognized but not implemented yet";
+    result = decodePng(decodeStream, framebuffer);
+    result.signatureOffset = probe.signatureOffset;
     return result;
   }
-
-  VectorReplayStream decodeStream(probe.replayAfterSignature, source);
 
   switch (probe.format) {
     case ImageFormat::Z1:
@@ -200,6 +367,9 @@ DecodeResult ImageDecoderFacade::decodeZ1(IByteStream& source, IndexedFramebuffe
   while (pixelPos < totalPixels) {
     const int colorValue = source.readByte();
     if (colorValue < 0) {
+      if (acceptShortZStream(framebuffer, pixelPos, result)) {
+        return result;
+      }
       result.status = DecodeStatus::TruncatedData;
       result.errorMessage = "Unexpected EOF in Z1 color";
       return result;

@@ -3,3 +3,7 @@
 .vscode/c_cpp_properties.json
 .vscode/launch.json
 .vscode/ipch
+
+# Exported firmware (scripts/export_firmware.py)
+firmware/
+penv_repair.log

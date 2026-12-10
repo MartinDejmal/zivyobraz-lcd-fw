@@ -4,34 +4,24 @@
 #include "config/config_manager.h"
 #include "core/boot.h"
 #include "diagnostics/log.h"
+#include "display/display_factory.h"
+#include "net/improv_service.h"
 #include "net/wifi_manager.h"
 #include "project_config.h"
 #include "protocol/protocol_compat.h"
 #include "runtime/scheduler.h"
+#include "sensors/sensor_manager.h"
 #include "web/web_ui.h"
-
-#if defined(ZO_DISPLAY_SHARP_MIP)
-#include "display/sharp_mip_display.h"
-#elif defined(ZO_DISPLAY_ILI9488)
-#include "display/ili9488_display.h"
-#else
-#include "display/st7789_display.h"
-#endif
 
 namespace {
 
 zivyobraz::config::ConfigManager* gConfig = nullptr;
-#if defined(ZO_DISPLAY_SHARP_MIP)
-zivyobraz::display::SharpMipDisplay* gDisplay = nullptr;
-#elif defined(ZO_DISPLAY_ILI9488)
-zivyobraz::display::Ili9488Display* gDisplay = nullptr;
-#else
-zivyobraz::display::St7789Display* gDisplay = nullptr;
-#endif
+zivyobraz::display::IDisplay* gDisplay = nullptr;
 zivyobraz::net::WifiManager* gWifi = nullptr;
 zivyobraz::protocol::ProtocolCompatService* gProtocol = nullptr;
 zivyobraz::runtime::Scheduler* gScheduler = nullptr;
 zivyobraz::web::WebUI* gWebUI = nullptr;
+zivyobraz::net::ImprovService gImprov;
 bool gInitOk = false;
 uint32_t gLastDisplayUpdateMs = 0;
 
@@ -41,14 +31,7 @@ void setup() {
   zivyobraz::core::initSerial();
   try {
     gConfig = new (std::nothrow) zivyobraz::config::ConfigManager();
-    gDisplay = new (std::nothrow)
-#if defined(ZO_DISPLAY_SHARP_MIP)
-        zivyobraz::display::SharpMipDisplay();
-#elif defined(ZO_DISPLAY_ILI9488)
-        zivyobraz::display::Ili9488Display();
-#else
-        zivyobraz::display::St7789Display();
-#endif
+    gDisplay = zivyobraz::display::createDisplay();
     gWifi = new (std::nothrow) zivyobraz::net::WifiManager();
     gProtocol = new (std::nothrow) zivyobraz::protocol::ProtocolCompatService();
     gScheduler = new (std::nothrow) zivyobraz::runtime::Scheduler();
@@ -78,8 +61,14 @@ void setup() {
       gDisplay->drawStatusScreen(gScheduler->statusSnapshot());
     }
 
+    // After the display: ST7701 boards start the shared I2C bus in display begin().
+    // Before the scheduler, so the first request already carries a reading.
+    zivyobraz::sensors::sensorManager().begin();
+    zivyobraz::sensors::sensorManager().poll();
+
     gScheduler->begin(gConfig, gWifi, gProtocol, gDisplay);
     gWebUI->begin(gConfig, gWifi);
+    gImprov.begin(gConfig, gWifi);
     gScheduler->setWebUI(gWebUI);
 
     gInitOk = true;
@@ -109,6 +98,11 @@ void loop() {
 
   try {
     gWebUI->tick();
+    gImprov.tick();
+    if (gDisplay != nullptr) {
+      gDisplay->tick();
+    }
+    zivyobraz::sensors::sensorManager().poll();
   } catch (const std::bad_alloc&) {
     ZO_LOGE("Loop: std::bad_alloc from web UI tick (heap free=%u min=%u)",
             static_cast<unsigned int>(ESP.getFreeHeap()),

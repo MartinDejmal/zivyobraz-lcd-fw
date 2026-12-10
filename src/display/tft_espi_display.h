@@ -8,7 +8,10 @@
 
 namespace zivyobraz::display {
 
-class St7789Display final : public IDisplay {
+// SPI TFT panels driven by bodmer/TFT_eSPI (ST7789, ILI9488, ...).
+// Driver and pins are compile-time TFT_eSPI macros from the board header
+// (include/boards/<board>.h, forwarded to TFT_eSPI by include/tft_setup.h).
+class TftEspiDisplay final : public IDisplay {
  public:
   bool begin(const DisplayConfig& cfg) override;
   void clear(uint16_t color565) override;
@@ -26,6 +29,7 @@ class St7789Display final : public IDisplay {
   DisplayConfig cfg_{};
   std::unique_ptr<TFT_eSPI> tft_{};
   bool initialized_{false};
+  String lastStatus_{};  // last drawn status screen, to skip identical redraws
 };
 
 }  // namespace zivyobraz::display

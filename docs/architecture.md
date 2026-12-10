@@ -30,11 +30,24 @@
 ### Image pipeline
 - `src/image/image_decoder.*`, `src/image/indexed_framebuffer.*`
 - Signaturový probe (`PNG/Z1/Z2/Z3`) v okně `probeLimit`.
-- Dekódování `Z1/Z2/Z3` do `IndexedFramebuffer`.
+- Dekódování `PNG` (pngle) a `Z1/Z2/Z3` do `IndexedFramebuffer`.
 
-### Display
-- `src/display/display_hal.h`, `src/display/st7789_display.*`
-- HAL rozhraní + ST7789 implementace přes Adafruit ST7789/GFX.
+### Funkce převzaté ze zivyobraz-fw 3.2
+- `src/sensors/sensor_manager.*` – I2C senzory (SHT4x, BME280, SCD4x, STCC4), data jdou do JSON `sensors`.
+- `src/core/board_info.*` – teplota čipu, napětí baterie, důvod resetu (texty jako v 3.2).
+- `src/net/ota_updater.*` – OTA podle `X-OTA-Update` (HTTPUpdate).
+- `src/net/improv_service.*` – Improv Wi-Fi přes sériovou linku, aktivní v AP režimu.
+
+### Deska a display
+- `include/board.h` + `include/boards/<deska>.h`: vše, co je specifické pro desku (název, backend displeje, rozlišení, kulatý/hranatý, piny). Env v `platformio.ini` vybírá hlavičku přes `ZO_BOARD_HEADER`.
+- `src/display/display_hal.h`: rozhraní `IDisplay`.
+- `src/display/display_factory.*`: vytvoří backend podle `ZO_DISPLAY_BACKEND`, `main.cpp` pracuje jen s `IDisplay`.
+- Backendy (kompiluje se vždy jen ten zvolený):
+  - `tft_espi_display.*` – SPI TFT přes TFT_eSPI (ST7789, ILI9488); TFT_eSPI čte nastavení z hlavičky desky přes `include/tft_setup.h`.
+  - `sharp_mip_display.*` – Sharp Memory-in-Pixel přes U8g2.
+  - `rgb_display.*` – společný displej pro RGB panely přes `esp_lcd`: framebuffer v PSRAM + bounce buffery, text přes Adafruit GFX. Panel vybírá backend:
+    - `st7701/*` – ST7701 (Waveshare kulaté 2.1" / 2.8C, 480×480), init sekvence přes SPI + TCA9554.
+    - `rgb_ch422g/*` – čistý RGB panel bez init sekvence + expander CH422G (Waveshare 7" 800×480; stejná rodina jako 4.3" / 5").
 - Render indexovaných barev (0..6) na RGB565 a mapování souřadnic podle rotace.
 
 ### Runtime orchestrace

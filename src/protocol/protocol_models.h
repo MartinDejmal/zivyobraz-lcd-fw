@@ -12,6 +12,11 @@ struct RequestMetadata {
   String buildDate;
   String board;
   String systemResetReason;
+  float cpuTemp{0.0f};
+  float vccVoltage{-1.0f};          // < 0 = board cannot measure it, field omitted
+  uint32_t lastDownloadDurationMs{0};  // 0 = unknown, field omitted
+  uint32_t lastRefreshDurationMs{0};   // 0 = unknown, field omitted
+  String sensorsJson;               // JSON array or empty
   String wifiSsid;
   String ipAddress;
   String mac;
@@ -30,6 +35,7 @@ struct ResponseHeaders {
   bool partialRefresh{false};
   bool showNoWifiError{true};
   String otaUpdateUrl;
+  bool forceWifiFullScan{false};
 };
 
 enum class BodyProbeKind : uint8_t {

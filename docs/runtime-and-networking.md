@@ -60,7 +60,6 @@
 ## Decode + render
 
 - Probe signatury až do limitu 4096 B (`kProbeLimit`).
-- Podporované dekódy: `Z1`, `Z2`, `Z3`.
-- `PNG` je rozpoznán, ale vrací `RecognizedNotImplemented`.
-- Render path: indexovaný framebuffer -> ST7789 backend (`renderIndexed`).
+- Podporované dekódy: `PNG` (pngle, streamovaně, převod na 7 barev), `Z1`, `Z2`, `Z3`.
+- Render path: indexovaný framebuffer -> display backend desky (`renderIndexed`).
 - `PartialRefresh` je aktuálně pouze logovaný hint.

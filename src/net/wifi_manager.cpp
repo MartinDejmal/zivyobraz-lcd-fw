@@ -229,6 +229,8 @@ bool WifiManager::startApPortal() {
 
   apSsid_ = buildApSsid();
 
+  scanBeforePortal();
+
   WiFi.disconnect(false, false);
   WiFi.mode(WIFI_AP_STA);
   if (!WiFi.softAPConfig(apIp_, apGateway_, apSubnet_)) {
@@ -256,6 +258,36 @@ bool WifiManager::startApPortal() {
   state_ = WifiState::PortalActive;
   ZO_LOGI("Captive AP started: ssid='%s' ip=%s", apSsid_.c_str(), apIp_.toString().c_str());
   return true;
+}
+
+void WifiManager::scanBeforePortal() {
+  // Blocking ~1-2 s, done while no client is attached to the AP yet.
+  WiFi.mode(WIFI_STA);
+  WiFi.disconnect(false, false);
+  delay(50);
+  const int count = WiFi.scanNetworks(false /*async*/, false /*hidden*/, false /*passive*/,
+                                      120 /*ms per channel*/);
+  portalScan_.clear();
+  for (int i = 0; i < count; ++i) {
+    const String ssid = WiFi.SSID(i);
+    if (ssid.isEmpty()) {
+      continue;
+    }
+    bool duplicate = false;  // same SSID from several APs: keep the strongest (first, list is sorted)
+    for (const auto& e : portalScan_) {
+      if (e.ssid == ssid) {
+        duplicate = true;
+        break;
+      }
+    }
+    if (!duplicate) {
+      portalScan_.push_back({ssid, WiFi.RSSI(i), WiFi.encryptionType(i) != WIFI_AUTH_OPEN});
+    }
+  }
+  WiFi.scanDelete();
+  portalScanAtMs_ = millis();
+  ZO_LOGI("Wi-Fi scan before portal: %d found, %u listed", count,
+          static_cast<unsigned>(portalScan_.size()));
 }
 
 void WifiManager::stopApPortal() {

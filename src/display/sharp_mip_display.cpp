@@ -1,3 +1,7 @@
+#include "board.h"
+
+#if ZO_DISPLAY_BACKEND == ZO_BACKEND_SHARP_MIP
+
 #include "sharp_mip_display.h"
 
 #include <memory>
@@ -232,3 +236,5 @@ bool SharpMipDisplay::mapCoordinates(uint16_t srcX, uint16_t srcY, int8_t rotate
 }
 
 }  // namespace zivyobraz::display
+
+#endif  // ZO_DISPLAY_BACKEND == ZO_BACKEND_SHARP_MIP

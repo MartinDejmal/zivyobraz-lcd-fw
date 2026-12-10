@@ -1,5 +1,7 @@
 #include "boot.h"
 
+#include "board.h"
+
 #include "diagnostics/log.h"
 #include "diagnostics/system_info.h"
 #include "project_config.h"
@@ -12,6 +14,9 @@ namespace zivyobraz::core {
 
 void initSerial() {
   Serial.begin(115200);
+#if defined(ZO_LOG_MIRROR_UART0) && ZO_LOG_MIRROR_UART0 && defined(ARDUINO_USB_CDC_ON_BOOT) && ARDUINO_USB_CDC_ON_BOOT
+  Serial0.begin(115200);  // log mirror on UART0 (GPIO43/44), see diagnostics/log.cpp
+#endif
   delay(100);
 }
 
