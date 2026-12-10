@@ -26,6 +26,22 @@ if errorlevel 1 (
   )
 )
 
+rem --- pioarduino jadro (jednou) -------------------------------------------------
+rem Platforma pioarduino si pri buildu instaluje do .platformio\penv vlastni jadro
+rem PlatformIO 6.1.18. Kdyz bezi build pres pio.exe z tehoz prostredi, Windows ho
+rem nedovoli prepsat a build skonci "Failed to install Python dependencies".
+rem Proto ho nainstalujeme predem pres python.exe, dokud pio.exe nebezi.
+set "PENV_PY=%USERPROFILE%\.platformio\penv\Scripts\python.exe"
+if exist "%PENV_PY%" (
+  "%PENV_PY%" -c "import platformio,sys; sys.exit(0 if platformio.__version__=='6.1.18' else 1)" >nul 2>nul
+  if errorlevel 1 (
+    echo Instaluji jadro PlatformIO pro pioarduino ^(6.1.18^), jen poprve...
+    echo Pokud to selze, zavri VS Code a spust build znovu.
+    "%PENV_PY%" -m pip install -U "platformio @ https://github.com/pioarduino/platformio-core/archive/refs/tags/v6.1.18.zip"
+    echo.
+  )
+)
+
 rem --- nacist desky z platformio.ini -------------------------------------------
 set COUNT=0
 for /f "tokens=2 delims=:]" %%E in ('findstr /r /c:"^\[env:" platformio.ini') do (

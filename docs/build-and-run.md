@@ -7,16 +7,31 @@
 
 ## Podporované desky
 
-| Env | Deska | Displej | Backend | Platforma |
-|---|---|---|---|---|
-| `esp32dev` | ESP32 DevKit | ST7789 240×240 SPI | TFT_eSPI | espressif32 6.13.0 (Arduino 2.x) |
-| `esp32c3-sharp-ls027b7dh01` | ESP32-C3 DevKitM | Sharp LS027B7DH01 400×240 MIP | U8g2 | espressif32 6.13.0 (Arduino 2.x) |
-| `LaskaKit-ESPD-35` | LaskaKit ESPD-3.5 (ESP32-S3) | ILI9488 480×320 SPI | TFT_eSPI | espressif32 6.13.0 (Arduino 2.x) |
-| `Waveshare-ESP32-S3-Touch-LCD-2_1` | Waveshare ESP32-S3-Touch-LCD-2.1 | ST7701 480×480 RGB, kulatý | esp_lcd + Adafruit GFX | pioarduino 55.03.34 (Arduino 3.3) |
-| `Waveshare-ESP32-S3-Touch-LCD-2_8C` | Waveshare ESP32-S3-Touch-LCD-2.8C | ST7701 480×480 RGB, kulatý | esp_lcd + Adafruit GFX | pioarduino 55.03.34 (Arduino 3.3) |
-| `Waveshare-ESP32-S3-Touch-LCD-7` | Waveshare ESP32-S3-Touch-LCD-7 | ST7262 800×480 RGB + CH422G | esp_lcd + Adafruit GFX | pioarduino 55.03.34 (Arduino 3.3) |
+| Env | Deska | Displej | Backend |
+|---|---|---|---|
+| `esp32dev` | ESP32 DevKit | ST7789 240×240 SPI | TFT_eSPI |
+| `esp32c3-sharp-ls027b7dh01` | ESP32-C3 DevKitM | Sharp LS027B7DH01 400×240 MIP | U8g2 |
+| `LaskaKit-ESPD-35` | LaskaKit ESPD-3.5 (ESP32-S3) | ILI9488 480×320 SPI | TFT_eSPI |
+| `Waveshare-ESP32-S3-Touch-LCD-2_1` | Waveshare ESP32-S3-Touch-LCD-2.1 | ST7701 480×480 RGB, kulatý | esp_lcd + Adafruit GFX |
+| `Waveshare-ESP32-S3-Touch-LCD-2_8C` | Waveshare ESP32-S3-Touch-LCD-2.8C | ST7701 480×480 RGB, kulatý | esp_lcd + Adafruit GFX |
+| `Waveshare-ESP32-S3-Touch-LCD-7` | Waveshare ESP32-S3-Touch-LCD-7 | ST7262 800×480 RGB + CH422G | esp_lcd + Adafruit GFX |
 
 Piny a parametry každé desky jsou v `include/boards/<deska>.h`. Waveshare desky potřebují OPI PSRAM (framebuffer 450 kB, u 7" 750 kB), env to nastavuje samo. Podsvícení 7" jde jen zapnout/vypnout (EXIO2 na expanderu), stmívat nejde.
+
+Všechny desky používají jednu platformu: **pioarduino 55.03.34** (Arduino-ESP32 3.3, ESP-IDF 5.5).
+Oficiální platforma PlatformIO `espressif32` končí u Arduina 2.x a RGB panely potřebují ESP-IDF 5.
+
+### První build na Windows (jednou)
+
+Pioarduino si při prvním buildu instaluje do `%USERPROFILE%\.platformio\penv` vlastní jádro PlatformIO.
+Když build běží přes `pio.exe` z téhož prostředí, Windows nedovolí soubor přepsat a build skončí
+`Error: Failed to install Python dependencies into penv`. Řešení: zavřít VS Code a jednou spustit
+
+```
+"%USERPROFILE%\.platformio\penv\Scripts\python.exe" -m pip install -U "platformio @ https://github.com/pioarduino/platformio-core/archive/refs/tags/v6.1.18.zip"
+```
+
+Alternativa: místo rozšíření PlatformIO IDE používat ve VS Code rozšíření pioarduino.
 
 ## Build všech desek najednou
 
