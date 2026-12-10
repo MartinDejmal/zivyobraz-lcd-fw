@@ -23,17 +23,18 @@ Oficiální platforma PlatformIO `espressif32` končí u Arduina 2.x a RGB panel
 
 ### První build na Windows (jednou)
 
-Pioarduino si při prvním buildu instaluje do `%USERPROFILE%\.platformio\penv` vlastní jádro PlatformIO.
-Když build běží přes `pio.exe` z téhož prostředí, Windows nedovolí soubor přepsat a build skončí
-`Error: Failed to install Python dependencies into penv`. Řešení: zavřít VS Code a jednou spustit
+Pioarduino chce v `%USERPROFILE%\.platformio\penv` své jádro PlatformIO 6.1.18 a své verze balíčků
+(např. `urllib3<2`). Když tam najde jiné (třeba jádro 6.2.0 z VS Code), mění je během buildu. To ale
+běží přes `pio.exe` z téhož prostředí a Windows zamčené soubory přepsat nedovolí – build skončí
+`Failed to install Python dependencies into penv` a prostředí zůstane napůl (např.
+`ModuleNotFoundError: No module named 'certifi'`).
 
-```
-"%USERPROFILE%\.platformio\penv\Scripts\python.exe" -m pip install --force-reinstall "platformio @ https://github.com/pioarduino/platformio-core/archive/refs/tags/v6.1.18.zip" certifi charset-normalizer
-```
+`build_firmware.bat` proto před buildem zkontroluje prostředí a případně všechno nainstaluje předem
+přes `python.exe`. Výpis uloží do `penv_repair.log` a počká na klávesu. Pokud to selže, zavři VS Code
+a spusť ho znovu.
 
-`build_firmware.bat` tohle dělá sám, když jádro chybí nebo nejde načíst (např. `ModuleNotFoundError: No module named 'certifi'` po nepovedeném pokusu).
-
-Alternativa: místo rozšíření PlatformIO IDE používat ve VS Code rozšíření pioarduino.
+Rozšíření PlatformIO IDE ve VS Code může jádro časem vrátit na oficiální verzi – BAT to pak opraví
+znovu. Trvalé řešení: místo PlatformIO IDE používat rozšíření pioarduino.
 
 ## Build všech desek najednou
 

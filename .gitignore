@@ -6,3 +6,4 @@
 
 # Exported firmware (scripts/export_firmware.py)
 firmware/
+penv_repair.log

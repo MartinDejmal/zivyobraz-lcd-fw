@@ -27,23 +27,28 @@ if errorlevel 1 (
 )
 
 rem --- pioarduino jadro (jednou) -------------------------------------------------
-rem Platforma pioarduino si pri buildu instaluje do .platformio\penv vlastni jadro
-rem PlatformIO 6.1.18. Kdyz bezi build pres pio.exe z tehoz prostredi, Windows ho
-rem nedovoli prepsat a build skonci "Failed to install Python dependencies".
-rem Po nepovedenem pokusu muze navic chybet certifi a pio.exe pak vubec nenajede.
-rem Proto se jadro zkontroluje a pripadne doinstaluje pres python.exe predem.
+rem Platforma pioarduino chce v .platformio\penv sve jadro PlatformIO 6.1.18 a sve
+rem verze balicku. Kdyz je tam jine (napr. 6.2.0 z VS Code), meni je behem buildu -
+rem jenze to bezi pres pio.exe z tehoz prostredi a Windows zamcene soubory prepsat
+rem nedovoli: build spadne a balicky zustanou napul (napr. chybi certifi).
+rem Proto vse nainstalujeme predem pres python.exe, dokud pio.exe nebezi.
+rem Vypis se uklada do penv_repair.log.
 rem Pozor: zadne bloky se zavorkami - zavorka v textu by blok v cmd ukoncila.
 set "PENV_PY=%USERPROFILE%\.platformio\penv\Scripts\python.exe"
+set "PENV_LOG=%~dp0penv_repair.log"
 if not exist "%PENV_PY%" goto penv_done
-"%PENV_PY%" -c "import sys, platformio, certifi, charset_normalizer, platformio.package.download; sys.exit(0 if platformio.__version__=='6.1.18' else 1)" >nul 2>nul
+"%PENV_PY%" -c "import sys, platformio, certifi, charset_normalizer, urllib3, platformio.package.download; sys.exit(0 if platformio.__version__=='6.1.18' and urllib3.__version__.split('.')[0]=='1' else 1)" >nul 2>nul
 if not errorlevel 1 goto penv_done
-echo Instaluji / opravuji jadro PlatformIO pro pioarduino 6.1.18 ...
-echo Pokud to selze, zavri VS Code a spust build znovu.
-rem --force-reinstall: po nepovedenem pokusu muze zustat zaznam "nainstalovano",
-rem i kdyz soubory chybi - pip by pak napsal "already satisfied" a nic neopravil.
-"%PENV_PY%" -m pip install --force-reinstall "platformio @ https://github.com/pioarduino/platformio-core/archive/refs/tags/v6.1.18.zip" certifi charset-normalizer
-if errorlevel 1 echo *** Oprava jadra selhala - posli prosim vypis vyse ***
 echo.
+echo Pripravuji prostredi PlatformIO pro pioarduino - jen poprve, chvili to trva...
+"%PENV_PY%" -m pip install "platformio @ https://github.com/pioarduino/platformio-core/archive/refs/tags/v6.1.18.zip" "pyyaml>=6.0.2" "rich-click>=1.8.6" "zopfli>=0.2.2" "intelhex>=2.3.0" "rich>=14.0.0" "urllib3<2" "cryptography>=45.0.3" "certifi>=2025.8.3" "ecdsa>=0.19.1" "bitstring>=4.3.1" "reedsolo>=1.5.3,<1.8" "esp-idf-size>=2.0.0" "esp-coredump>=1.14.0" charset-normalizer > "%PENV_LOG%" 2>&1
+set "PENV_RC=%errorlevel%"
+type "%PENV_LOG%"
+echo.
+if "%PENV_RC%"=="0" echo Prostredi pripraveno.
+if not "%PENV_RC%"=="0" echo *** Priprava prostredi selhala - vypis je v penv_repair.log ***
+echo Pokracuj libovolnou klavesou.
+pause >nul
 :penv_done
 
 rem --- nacist desky z platformio.ini -------------------------------------------
