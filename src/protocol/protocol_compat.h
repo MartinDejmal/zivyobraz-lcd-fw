@@ -16,6 +16,12 @@ class ProtocolCompatService {
 
   void begin(const RuntimeConfig& cfg);
   RequestMetadata buildMetadataPayload() const;
+  // Durations of the previous download / display refresh, reported to the server
+  // as network.lastDownloadDuration and display.lastRefreshDuration (ms).
+  void setLastDurations(uint32_t downloadMs, uint32_t refreshMs) {
+    lastDownloadMs_ = downloadMs;
+    lastRefreshMs_ = refreshMs;
+  }
   bool shouldFetchImage(const String& previousTimestamp, const String& incomingTimestamp) const;
   ProtocolResponse performSync(bool timestampCheck, const String& apiKey,
                                const String& previousTimestamp, uint32_t apRetries,
@@ -23,6 +29,8 @@ class ProtocolCompatService {
 
  private:
   RuntimeConfig cfg_{};
+  uint32_t lastDownloadMs_{0};
+  uint32_t lastRefreshMs_{0};
   String buildMetadataJson(const RequestMetadata& md) const;
   bool validateRequestMetadata(const RequestMetadata& md, const String& apiKey,
                                String& validationError) const;

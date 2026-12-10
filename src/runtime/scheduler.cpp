@@ -8,7 +8,11 @@
 namespace zivyobraz::runtime {
 
 namespace {
-constexpr uint32_t kTickIntervalMs = 90000;
+constexpr uint32_t kDefaultTickIntervalMs = 90000;
+// PreciseSleep from the server sets the polling period (seconds). Clamp it so a
+// bad value can neither hammer the server nor stall the device for days.
+constexpr uint32_t kMinTickIntervalSec = 15;
+constexpr uint32_t kMaxTickIntervalSec = 24UL * 3600UL;
 constexpr size_t kProbeLimit = 4096;
 }
 
@@ -26,7 +30,8 @@ void Scheduler::begin(config::ConfigManager* config, net::WifiManager* wifi,
 
   // Set lastTickMs_ so that the first tick() fires immediately, without
   // waiting for the full kTickIntervalMs after startup.
-  lastTickMs_ = millis() - kTickIntervalMs;
+  tickIntervalMs_ = kDefaultTickIntervalMs;
+  lastTickMs_ = millis() - tickIntervalMs_;
 }
 
 void Scheduler::tick() {
@@ -35,7 +40,7 @@ void Scheduler::tick() {
   }
 
   const uint32_t now = millis();
-  if (now - lastTickMs_ < kTickIntervalMs) {
+  if (now - lastTickMs_ < tickIntervalMs_) {
     wifi_->tick();
     return;
   }
@@ -86,6 +91,8 @@ void Scheduler::tick() {
       ZO_LOGW("Protocol diagnostic fallback: forcing one cycle timestampCheck=0");
     }
 
+    const uint32_t syncStartMs = millis();
+    uint32_t renderMs = 0;
     lastProtocolResponse_ = protocol_->performSync(
         timestampCheck, config_->apiKey(), config_->lastTimestamp(), wifi_->apRetries(),
         [&](image::IByteStream& stream, protocol::ProtocolResponse& rsp) {
@@ -102,8 +109,10 @@ void Scheduler::tick() {
             return false;
           }
 
+          const uint32_t renderStartMs = millis();
           const bool renderOk =
               display_->renderIndexed(framebuffer_, rsp.headers.rotate, rsp.headers.partialRefresh);
+          renderMs = millis() - renderStartMs;
           rsp.renderSuccess = renderOk;
           rsp.renderMessage = renderOk ? "Render OK" : "Render failed";
 
@@ -113,6 +122,22 @@ void Scheduler::tick() {
 
           return renderOk;
         });
+
+    // Reported in the next request (network.lastDownloadDuration,
+    // display.lastRefreshDuration), as zivyobraz-fw 3.2 does.
+    const uint32_t syncMs = millis() - syncStartMs;
+    protocol_->setLastDurations(syncMs > renderMs ? syncMs - renderMs : 0, renderMs);
+
+    const uint32_t sleepSec = lastProtocolResponse_.headers.preciseSleepSec;
+    if (sleepSec > 0) {
+      const uint32_t clamped =
+          sleepSec < kMinTickIntervalSec ? kMinTickIntervalSec
+                                         : (sleepSec > kMaxTickIntervalSec ? kMaxTickIntervalSec : sleepSec);
+      if (clamped * 1000UL != tickIntervalMs_) {
+        ZO_LOGI("Sync interval from PreciseSleep: %lu s", static_cast<unsigned long>(clamped));
+      }
+      tickIntervalMs_ = clamped * 1000UL;
+    }
   } catch (const std::bad_alloc&) {
     ZO_LOGE("Scheduler: caught std::bad_alloc in sync path, heap free=%u min=%u largest=%u",
             static_cast<unsigned int>(ESP.getFreeHeap()),
@@ -175,6 +200,17 @@ void Scheduler::tick() {
       }
     } else if (lastProtocolResponse_.missingRequiredTimestamp) {
       lastRenderResult_ = "Missing Timestamp";
+    }
+
+    // Server asks for a firmware update (X-OTA-Update). Done after the image so the
+    // display keeps showing content; on success the device reboots.
+    if (lastProtocolResponse_.hasOtaUpdate) {
+      String otaStatus;
+      if (display_ != nullptr && !hasValidImage()) {
+        display_->drawStatusScreen(statusSnapshot());
+      }
+      ota_.update(lastProtocolResponse_.headers.otaUpdateUrl, otaStatus);
+      lastRenderResult_ = otaStatus;
     }
   } catch (const std::bad_alloc&) {
     ZO_LOGE("Scheduler: caught std::bad_alloc in post-sync path, heap free=%u min=%u largest=%u",

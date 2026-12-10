@@ -44,3 +44,11 @@
 #define LOAD_GLCD
 #define LOAD_FONT2
 #define LOAD_FONT4
+
+// --- Sensors and battery (zivyobraz-fw 3.2 features) ---
+// I2C on the uSup connector (SHT4x, BME280, SCD4x, STCC4)
+#define ZO_I2C_SDA 42
+#define ZO_I2C_SCL 2
+// Battery: ADC on GPIO9 behind a 1M + 1.3M divider (LaskaKit Setup303)
+#define ZO_BAT_ADC_PIN 9
+#define ZO_BAT_DIVIDER 1.7693877551

@@ -2,14 +2,14 @@
 
 ## Známá omezení (ověřeno v kódu)
 
-1. PNG není dekódován
-   - Signatura PNG je detekována, ale dekodér vrací stav „recognized but not implemented yet“.
+1. OTA: neúspěšná aktualizace se stejnou URL se zkusí znovu až za 1 hodinu
+   - Ochrana proti stahování ~1 MB při každé synchronizaci. Restart zařízení pauzu zruší.
 
-2. PreciseSleep není použit pro plánování
-   - `PreciseSleep` je parsován z hlavičky, ale scheduler používá fixní interval 90 s.
+2. PNG se převádí na 7 barev
+   - Stejné prahy jako zivyobraz-fw (typ 7C). Plné barvy LCD zatím nevyužívá.
 
-3. OTA není implementováno
-   - Přítomnost `X-OTA-Update` se eviduje, ale není žádný download/flash OTA flow.
+3. Senzory CO2 (SCD4x, STCC4) běží kontinuálně
+   - První hodnota SCD4x je k dispozici asi po 5 s od startu.
 
 4. Partial refresh není optimalizován
    - `partialRefresh` se předává do renderu jako hint, ale render běží full redraw.

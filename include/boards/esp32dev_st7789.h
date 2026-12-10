@@ -35,3 +35,8 @@
 #define LOAD_GLCD
 #define LOAD_FONT2
 #define LOAD_FONT4
+
+// --- Sensors (zivyobraz-fw 3.2 features) ---
+// Default ESP32 I2C pins (SHT4x, BME280, SCD4x, STCC4). No battery divider.
+#define ZO_I2C_SDA 21
+#define ZO_I2C_SCL 22

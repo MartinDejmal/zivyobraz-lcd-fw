@@ -2,13 +2,17 @@
 
 Firmware pro ESP32 (Arduino / PlatformIO), který se periodicky připojuje k serveru Živý obraz, stahuje obrazová data a vykresluje je na LCD/TFT displej. Projekt obsahuje i lokální webové rozhraní pro konfiguraci, stav zařízení a náhled posledního framebufferu.
 
-Aktuálně jde o funkční základ se serverovou synchronizací, dekódováním formátů Z1/Z2/Z3 a renderem na podporované displeje (viz tabulka níže). Některé části protokolu a roadmap položky zatím nejsou dokončené (viz omezení níže).
+Funkčně odpovídá e-ink firmwaru zivyobraz-fw 3.2 (serveru se hlásí jako `apiVersion` 3.2): formáty PNG/Z1/Z2/Z3, interval podle `PreciseSleep`, OTA, I2C senzory, Improv Wi-Fi a stejná data o zařízení. Co je u LCD jinak, je v [`docs/zivyobraz-3.2-funkce.md`](docs/zivyobraz-3.2-funkce.md).
 
 ## Hlavní funkce
 
 - Periodický sync přes HTTP/HTTPS `POST /index.php?timestampCheck={0|1}` s hlavičkou `X-API-Key`.
-- Parsování řídicích hlaviček (`Timestamp`, `PreciseSleep`, `Rotate`, `PartialRefresh`, `ShowNoWifiError`, `X-OTA-Update`).
-- Dekódování obrazových streamů `Z1`, `Z2`, `Z3` do interního indexovaného framebufferu.
+- Parsování řídicích hlaviček (`Timestamp`, `PreciseSleep`, `Rotate`, `PartialRefresh`, `ShowNoWifiError`, `ForceWifiFullScan`, `X-OTA-Update`).
+- Dekódování obrazových streamů `PNG` (pngle), `Z1`, `Z2`, `Z3` do interního indexovaného framebufferu.
+- Interval synchronizace podle hlavičky `PreciseSleep` (15 s až 24 h, bez hlavičky 90 s).
+- OTA aktualizace firmwaru podle hlavičky `X-OTA-Update`.
+- I2C senzory SHT4x, BME280, SCD4x, STCC4 (na deskách s `ZO_I2C_SDA/SCL`), napětí baterie, teplota čipu.
+- Improv Wi-Fi přes sériovou linku (nastavení Wi-Fi z webového flasheru).
 - Render framebufferu na displej (včetně rotace podle hlavičky `Rotate`).
 - Wi-Fi STA režim + fallback do captive AP portálu při chybějící/selhané konfiguraci.
 - Web UI na portu 80 (`/`, `/api/status`, `/api/config`, `/api/preview.bmp`, `/api/log`, `/api/wifi/scan`, `/api/restart`).
@@ -75,8 +79,5 @@ Podrobný postup je v `docs/build-and-run.md`.
 
 ## Aktuální omezení
 
-- PNG je rozpoznán, ale není implementován dekodér.
-- `PreciseSleep` je parsován, ale scheduler aktuálně běží na fixním intervalu 90 s.
-- `PartialRefresh` je předán do renderu jen jako hint; optimalizovaný partial render není implementován.
-- OTA flow není implementován (`ZO_FEATURE_OTA=0`; hlavička `X-OTA-Update` se jen čte).
+- `PartialRefresh` je předán do renderu jen jako hint; LCD vždy překreslí celý obraz (na LCD to nevadí).
 - `lastTimestamp` se při bootu nenačítá z NVS (po restartu se vždy začíná novou synchronizací).

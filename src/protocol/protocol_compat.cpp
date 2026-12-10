@@ -8,8 +8,10 @@
 
 #include <esp_system.h>
 
+#include "core/board_info.h"
 #include "diagnostics/log.h"
 #include "project_config.h"
+#include "sensors/sensor_manager.h"
 #include "protocol/http_body_stream.h"
 
 namespace zivyobraz::protocol {
@@ -111,7 +113,12 @@ RequestMetadata ProtocolCompatService::buildMetadataPayload() const {
   payload.apiVersion = cfg_.versions.apiVersion;
   payload.buildDate = ZO_BUILD_DATE;
   payload.board = cfg_.boardName;
-  payload.systemResetReason = String(esp_reset_reason());
+  payload.systemResetReason = core::resetReasonString();
+  payload.cpuTemp = core::cpuTemperature();
+  payload.vccVoltage = core::batteryVoltage();
+  payload.lastDownloadDurationMs = lastDownloadMs_;
+  payload.lastRefreshDurationMs = lastRefreshMs_;
+  payload.sensorsJson = sensors::sensorManager().jsonArray();
   payload.wifiSsid = WiFi.SSID();
   payload.ipAddress = WiFi.localIP().toString();
   payload.mac = WiFi.macAddress();
@@ -162,7 +169,10 @@ ProtocolResponse ProtocolCompatService::performSync(bool timestampCheck, const S
   const uint16_t port = cfg_.server.useHttps ? 443 : 80;
 
   if (wireDebugEnabled()) {
-    std::vector<String> systemFields;
+    std::vector<String> systemFields{"cpuTemp"};
+    if (metadata.vccVoltage >= 0.0f) {
+      systemFields.push_back("vccVoltage");
+    }
     if (!metadata.systemResetReason.isEmpty()) {
       systemFields.push_back("resetReason");
     }
@@ -302,6 +312,11 @@ ProtocolResponse ProtocolCompatService::performSync(bool timestampCheck, const S
       if (wireDebugEnabled()) {
         ZO_LOGI("[WireDbg] Parsed ShowNoWifiError=%d", rsp.headers.showNoWifiError ? 1 : 0);
       }
+    } else if (key == "ForceWifiFullScan") {
+      // e-ink firmware: drop the cached BSSID/channel used for fast wake-up. The LCD
+      // firmware stays connected and has no such cache - accepted, nothing to do.
+      rsp.headers.forceWifiFullScan = true;
+      ZO_LOGI("ForceWifiFullScan received (no Wi-Fi cache on LCD, ignored)");
     } else if (key == "X-OTA-Update") {
       rsp.headers.otaUpdateUrl = value;
       rsp.hasOtaUpdate = !value.isEmpty();
@@ -400,8 +415,19 @@ String ProtocolCompatService::buildMetadataJson(const RequestMetadata& md) const
   json += "\"board\":\"" + jsonEscape(md.board) + "\",";
 
   json += "\"system\":{";
+  bool firstSystemField = true;
+  if (!isnan(md.cpuTemp)) {
+    json += "\"cpuTemp\":" + String(md.cpuTemp, 1);
+    firstSystemField = false;
+  }
   if (!md.systemResetReason.isEmpty()) {
+    json += firstSystemField ? "" : ",";
     json += "\"resetReason\":\"" + jsonEscape(md.systemResetReason) + "\"";
+    firstSystemField = false;
+  }
+  if (md.vccVoltage >= 0.0f) {
+    json += firstSystemField ? "" : ",";
+    json += "\"vccVoltage\":" + String(md.vccVoltage, 2);
   }
   json += "},";
 
@@ -411,6 +437,9 @@ String ProtocolCompatService::buildMetadataJson(const RequestMetadata& md) const
   json += "\"mac\":\"" + jsonEscape(md.mac) + "\",";
   json += "\"apRetries\":" + String(md.apRetries) + ",";
   json += "\"ipAddress\":\"" + jsonEscape(md.ipAddress) + "\"";
+  if (md.lastDownloadDurationMs > 0) {
+    json += ",\"lastDownloadDuration\":" + String(md.lastDownloadDurationMs);
+  }
   json += "},";
 
   json += "\"display\":{";
@@ -418,7 +447,14 @@ String ProtocolCompatService::buildMetadataJson(const RequestMetadata& md) const
   json += "\"width\":" + String(md.displayWidth) + ",";
   json += "\"height\":" + String(md.displayHeight) + ",";
   json += "\"colorType\":\"" + jsonEscape(md.displayColorType) + "\"";
+  if (md.lastRefreshDurationMs > 0) {
+    json += ",\"lastRefreshDuration\":" + String(md.lastRefreshDurationMs);
+  }
   json += "}";
+
+  if (!md.sensorsJson.isEmpty()) {
+    json += ",\"sensors\":" + md.sensorsJson;
+  }
 
   json += "}";
   return json;

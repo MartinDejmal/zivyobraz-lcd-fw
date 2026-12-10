@@ -5,10 +5,12 @@
 #include "core/boot.h"
 #include "diagnostics/log.h"
 #include "display/display_factory.h"
+#include "net/improv_service.h"
 #include "net/wifi_manager.h"
 #include "project_config.h"
 #include "protocol/protocol_compat.h"
 #include "runtime/scheduler.h"
+#include "sensors/sensor_manager.h"
 #include "web/web_ui.h"
 
 namespace {
@@ -19,6 +21,7 @@ zivyobraz::net::WifiManager* gWifi = nullptr;
 zivyobraz::protocol::ProtocolCompatService* gProtocol = nullptr;
 zivyobraz::runtime::Scheduler* gScheduler = nullptr;
 zivyobraz::web::WebUI* gWebUI = nullptr;
+zivyobraz::net::ImprovService gImprov;
 bool gInitOk = false;
 uint32_t gLastDisplayUpdateMs = 0;
 
@@ -58,8 +61,14 @@ void setup() {
       gDisplay->drawStatusScreen(gScheduler->statusSnapshot());
     }
 
+    // After the display: ST7701 boards start the shared I2C bus in display begin().
+    // Before the scheduler, so the first request already carries a reading.
+    zivyobraz::sensors::sensorManager().begin();
+    zivyobraz::sensors::sensorManager().poll();
+
     gScheduler->begin(gConfig, gWifi, gProtocol, gDisplay);
     gWebUI->begin(gConfig, gWifi);
+    gImprov.begin(gConfig, gWifi);
     gScheduler->setWebUI(gWebUI);
 
     gInitOk = true;
@@ -89,6 +98,8 @@ void loop() {
 
   try {
     gWebUI->tick();
+    gImprov.tick();
+    zivyobraz::sensors::sensorManager().poll();
   } catch (const std::bad_alloc&) {
     ZO_LOGE("Loop: std::bad_alloc from web UI tick (heap free=%u min=%u)",
             static_cast<unsigned int>(ESP.getFreeHeap()),

@@ -88,5 +88,7 @@ Další Waveshare kulatá deska se stejným zapojením (ST7701) = hlavička se
 | `ZO_DISPLAY_ROUND` | ne (0) | kulatý displej – stavová obrazovka se drží uvnitř kruhu |
 | `ZO_PIN_MOSI/SCLK/CS/DC/RST/BL` | ne (-1) | piny (pro web UI, log a podsvícení) |
 | `ZO_ST7701_PANEL` | jen ST7701 | `ZO_ST7701_PANEL_WAVESHARE_21` / `_28C` |
+| `ZO_I2C_SDA`, `ZO_I2C_SCL` | ne | I2C pro senzory; bez nich jsou senzory vypnuté |
+| `ZO_BAT_ADC_PIN`, `ZO_BAT_DIVIDER` | ne | ADC pin a poměr děliče pro `vccVoltage`; bez nich se napětí neposílá |
 
 Hlavička smí obsahovat jen `#define` (čte ji i C kód knihoven přes `tft_setup.h`).

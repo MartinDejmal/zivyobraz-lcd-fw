@@ -15,3 +15,8 @@
 #define ZO_PIN_BL 6
 // RGB data/sync pins, the SPI pair for the init sequence, I2C and the TCA9554
 // expander are identical on 2.1 and 2.8C and live in src/display/st7701/st7701_pins.h.
+
+// --- Sensors (zivyobraz-fw 3.2 features) ---
+// Shared I2C bus with the TCA9554 expander and touch (SHT4x, BME280, SCD4x, STCC4).
+#define ZO_I2C_SDA 15
+#define ZO_I2C_SCL 7

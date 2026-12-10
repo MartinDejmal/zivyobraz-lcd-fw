@@ -15,3 +15,8 @@
 #define ZO_PIN_BL 6
 // Pins are shared with the 2.1" board, see src/display/st7701/st7701_pins.h.
 // Only the panel init sequence and the vertical timing differ.
+
+// --- Sensors (zivyobraz-fw 3.2 features) ---
+// Shared I2C bus with the TCA9554 expander and touch (SHT4x, BME280, SCD4x, STCC4).
+#define ZO_I2C_SDA 15
+#define ZO_I2C_SCL 7

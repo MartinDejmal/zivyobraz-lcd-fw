@@ -16,3 +16,5 @@
 #define ZO_PIN_DC -1   // reused as optional DISP pin: HIGH = display on, -1 = always on
 #define ZO_PIN_RST -1
 #define ZO_PIN_BL -1   // reflective display, no backlight
+
+// Sensors: no I2C bus defined for this board (add ZO_I2C_SDA / ZO_I2C_SCL to enable).

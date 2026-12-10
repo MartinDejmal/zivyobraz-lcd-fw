@@ -30,7 +30,13 @@
 ### Image pipeline
 - `src/image/image_decoder.*`, `src/image/indexed_framebuffer.*`
 - Signaturový probe (`PNG/Z1/Z2/Z3`) v okně `probeLimit`.
-- Dekódování `Z1/Z2/Z3` do `IndexedFramebuffer`.
+- Dekódování `PNG` (pngle) a `Z1/Z2/Z3` do `IndexedFramebuffer`.
+
+### Funkce převzaté ze zivyobraz-fw 3.2
+- `src/sensors/sensor_manager.*` – I2C senzory (SHT4x, BME280, SCD4x, STCC4), data jdou do JSON `sensors`.
+- `src/core/board_info.*` – teplota čipu, napětí baterie, důvod resetu (texty jako v 3.2).
+- `src/net/ota_updater.*` – OTA podle `X-OTA-Update` (HTTPUpdate).
+- `src/net/improv_service.*` – Improv Wi-Fi přes sériovou linku, aktivní v AP režimu.
 
 ### Deska a display
 - `include/board.h` + `include/boards/<deska>.h`: vše, co je specifické pro desku (název, backend displeje, rozlišení, kulatý/hranatý, piny). Env v `platformio.ini` vybírá hlavičku přes `ZO_BOARD_HEADER`.
