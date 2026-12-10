@@ -59,7 +59,7 @@ Přidání další desky: [`docs/adding-a-board.md`](docs/adding-a-board.md).
 
 ## Build / flash / run
 
-`pio run` (nebo `build_firmware.bat` (Windows, nabídka desek) / `build_all.sh`) sestaví všechny desky a do `firmware/<env>/` uloží
+`build_firmware.bat` (Windows) nabídne seznam desek a sestaví vybranou nebo všechny; `pio run` / `build_all.sh` sestaví všechny. Do `firmware/<env>/` uloží
 pro každou samostatný `.bin` (aplikace) a `_full.bin` (vše v jednom, nahrává se na 0x0).
 Podrobný postup je v `docs/build-and-run.md`.
 
