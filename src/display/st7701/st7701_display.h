@@ -45,6 +45,7 @@ class St7701Display final : public IDisplay {
   st7701::St7701Panel panel_{};
   FramebufferGfx gfx_;
   bool initialized_{false};
+  String lastStatus_{};  // last drawn status screen, to skip identical redraws
 };
 
 }  // namespace zivyobraz::display

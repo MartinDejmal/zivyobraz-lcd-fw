@@ -29,6 +29,7 @@ class TftEspiDisplay final : public IDisplay {
   DisplayConfig cfg_{};
   std::unique_ptr<TFT_eSPI> tft_{};
   bool initialized_{false};
+  String lastStatus_{};  // last drawn status screen, to skip identical redraws
 };
 
 }  // namespace zivyobraz::display

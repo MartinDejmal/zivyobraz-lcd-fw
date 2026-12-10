@@ -34,7 +34,13 @@
 #define TFT_BACKLIGHT_ON HIGH
 #define SPI_FREQUENCY 75000000
 // ESP32-S3: since Arduino-ESP32 2.0.15 FSPI == 0 and IDF's REG_SPI_BASE(0) == 0,
-// so TFT_eSPI's default SPI_PORT (FSPI) writes SPI registers at address 0x10
-// -> StoreProhibited in TFT_eSPI::init(). USE_FSPI_PORT selects port 2 = SPI2,
-// the same hardware bus as before.
-#define USE_FSPI_PORT
+// so TFT_eSPI's default SPI port writes SPI registers at address 0x10
+// -> StoreProhibited in TFT_eSPI::init(). LaskaKit's own setup for this board
+// (Setup303_ILI9488_ESPD-3_5_v3.h) uses the HSPI port, so do the same.
+#define USE_HSPI_PORT
+#define SPI_READ_FREQUENCY 20000000
+// Fonts: with USER_SETUP_LOADED nothing is loaded by default and text silently
+// draws nothing. GLCD = built-in 8 px font used by the status screen.
+#define LOAD_GLCD
+#define LOAD_FONT2
+#define LOAD_FONT4

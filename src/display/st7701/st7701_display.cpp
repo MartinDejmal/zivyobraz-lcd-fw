@@ -102,12 +102,14 @@ void St7701Display::clear(uint16_t color565) {
     return;
   }
   gfx_.fillScreen(color565);
+  lastStatus_ = "";
 }
 
 void St7701Display::drawTestPattern() {
   if (!initialized_) {
     return;
   }
+  lastStatus_ = "";
   const int16_t w = cfg_.width / 2;
   const int16_t h = cfg_.height / 2;
   gfx_.fillRect(0, 0, w, h, kRed);
@@ -171,6 +173,18 @@ void St7701Display::drawStatusScreen(const StatusSnapshot& status) {
     lines.push_back({kOrange, "Render:" + status.renderResult});
   }
 
+  // Redraw only when something changed - the panel shows the framebuffer live,
+  // a full clear every 3 s would blink.
+  String signature;
+  for (const auto& line : lines) {
+    signature += line.text;
+    signature += '\n';
+  }
+  if (signature == lastStatus_) {
+    return;
+  }
+  lastStatus_ = signature;
+
   gfx_.fillScreen(kBlack);
   const int16_t blockH = static_cast<int16_t>(lines.size()) * kLineH;
   int16_t y = cfg_.round ? static_cast<int16_t>((cfg_.height - blockH) / 2) : 4;
@@ -187,6 +201,7 @@ bool St7701Display::renderIndexed(const image::IndexedFramebuffer& framebuffer, 
   }
   (void)partialRefresh;  // whole framebuffer is rewritten; the panel refreshes continuously
   ZO_LOGI("Render begin: rotate=%d partialHint=%d", rotate, partialRefresh ? 1 : 0);
+  lastStatus_ = "";
 
   for (uint16_t y = 0; y < framebuffer.height(); ++y) {
     for (uint16_t x = 0; x < framebuffer.width(); ++x) {

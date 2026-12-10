@@ -43,6 +43,9 @@ Příklad: další SPI TFT (ST7789, ILI9341, ILI9488, ST7796 …) přes TFT_eSPI
 #define TFT_BL ZO_PIN_BL
 #define TFT_BACKLIGHT_ON HIGH
 #define SPI_FREQUENCY 40000000
+#define LOAD_GLCD          // bez fontu se text tiše nevykreslí!
+// ESP32-S3 + Arduino-ESP32 >= 2.0.15: nutné USE_HSPI_PORT (nebo USE_FSPI_PORT),
+// jinak TFT_eSPI spadne v init() (StoreProhibited, EXCVADDR 0x10)
 ```
 
 **`platformio.ini`**

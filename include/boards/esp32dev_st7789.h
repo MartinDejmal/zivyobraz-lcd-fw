@@ -30,3 +30,8 @@
 #define TFT_BL ZO_PIN_BL
 #define TFT_BACKLIGHT_ON HIGH
 #define SPI_FREQUENCY 40000000
+// Fonts: with USER_SETUP_LOADED nothing is loaded by default and text silently
+// draws nothing. GLCD = built-in 8 px font used by the status screen.
+#define LOAD_GLCD
+#define LOAD_FONT2
+#define LOAD_FONT4
