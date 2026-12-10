@@ -33,3 +33,8 @@
 #define TFT_BL ZO_PIN_BL
 #define TFT_BACKLIGHT_ON HIGH
 #define SPI_FREQUENCY 75000000
+// ESP32-S3: since Arduino-ESP32 2.0.15 FSPI == 0 and IDF's REG_SPI_BASE(0) == 0,
+// so TFT_eSPI's default SPI_PORT (FSPI) writes SPI registers at address 0x10
+// -> StoreProhibited in TFT_eSPI::init(). USE_FSPI_PORT selects port 2 = SPI2,
+// the same hardware bus as before.
+#define USE_FSPI_PORT
