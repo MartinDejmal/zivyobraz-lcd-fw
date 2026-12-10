@@ -170,10 +170,10 @@ function saveCfg(){
           +'&https='+(document.getElementById('c-https').checked?'1':'0');
   fetch('/api/config',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:body})
   .then(function(r){return r.json();}).then(function(d){
-    var msg=d.ok?'Konfigurace uložena. ':'Chyba: '+(d.error||'');
-    if(d.ok&&d.connected){msg+='WiFi připojeno, AP režim vypnut.';}
-    if(d.ok&&!d.connected){msg+='Připojení selhalo, AP režim zůstává aktivní.';}
-    showM('cm',msg,d.ok&&!!d.connected);
+    if(!d.ok){showM('cm','Chyba: '+(d.error||''),false);return;}
+    showM('cm','Konfigurace uložena, připojuji se k síti „'+document.getElementById('c-ssid').value+
+      '“. Při úspěchu se konfigurační Wi-Fi vypne – novou IP adresu najdeš na displeji. '+
+      'Pokud se připojení nepovede, konfigurační Wi-Fi zůstane zapnutá.',true);
   }).catch(function(){showM('cm','Chyba komunikace',false);});
 }
 function showM(id,txt,ok){
@@ -255,6 +255,13 @@ void WebUI::begin(config::ConfigManager* config, net::WifiManager* wifi) {
 
 void WebUI::tick() {
   server_.handleClient();
+
+  // Deferred from handleApiConfig(): give the HTTP response time to leave.
+  if (pendingWifiApply_ && millis() - pendingWifiApplyAtMs_ > 500 && wifi_ != nullptr &&
+      config_ != nullptr) {
+    pendingWifiApply_ = false;
+    wifi_->applyConfigAndConnect(config_->get().wifi, 15000);
+  }
 }
 
 void WebUI::updatePreview(const image::IndexedFramebuffer& framebuffer) {
@@ -450,14 +457,12 @@ void WebUI::handleApiConfig() {
     return;
   }
 
-  const bool connected = wifi_->applyConfigAndConnect(config_->get().wifi, 15000);
-  String json = F("{\"ok\":true,\"connected\":");
-  json += connected ? F("true") : F("false");
-  json += F(",\"portalActive\":");
-  json += wifi_->isPortalActive() ? F("true") : F("false");
-  json += F("}");
-
-  server_.send(200, "application/json", json);
+  // Answer first, connect afterwards (in tick()): connecting switches the radio
+  // and stops the AP, so a response sent after that never reaches a phone that
+  // is attached to the AP ("Software caused connection abort").
+  server_.send(200, "application/json", F("{\"ok\":true,\"pending\":true}"));
+  pendingWifiApply_ = true;
+  pendingWifiApplyAtMs_ = millis();
 }
 
 // ---------------------------------------------------------------------------
