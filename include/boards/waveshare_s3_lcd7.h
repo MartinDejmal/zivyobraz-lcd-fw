@@ -50,3 +50,6 @@
 #define ZO_RGB_PCLK_ACTIVE_NEG 1
 // Bounce buffers in internal RAM (2 x 16 kB). 20 lines would eat the 32 kB a TLS handshake needs.
 #define ZO_RGB_BOUNCE_LINES 10
+
+// Serial log: native USB (USB CDC) and mirrored to the UART USB-C port (CH343, GPIO43/44).
+#define ZO_LOG_MIRROR_UART0 1

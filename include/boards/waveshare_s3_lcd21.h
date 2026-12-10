@@ -20,3 +20,6 @@
 // Shared I2C bus with the TCA9554 expander and touch (SHT4x, BME280, SCD4x, STCC4).
 #define ZO_I2C_SDA 15
 #define ZO_I2C_SCL 7
+
+// Serial log: native USB (USB CDC) and mirrored to UART0 (GPIO43/44).
+#define ZO_LOG_MIRROR_UART0 1
