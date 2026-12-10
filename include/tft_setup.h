@@ -11,4 +11,9 @@
 #ifndef USER_SETUP_LOADED
 #error "TFT_eSPI board header must define USER_SETUP_LOADED and the TFT_eSPI driver/pin macros"
 #endif
+// The firmware does not use TFT_eSPI touch (no TOUCH_CS): silence the library's
+// "TOUCH_CS pin not defined" #warning that otherwise appears in every build.
+#ifndef DISABLE_ALL_LIBRARY_WARNINGS
+#define DISABLE_ALL_LIBRARY_WARNINGS
+#endif
 #endif
