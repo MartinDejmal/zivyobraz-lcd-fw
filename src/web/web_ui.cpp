@@ -131,9 +131,22 @@ function pickScan(){
   var ssid=document.getElementById('c-scan').value;
   if(ssid){document.getElementById('c-ssid').value=ssid;}
 }
+var scanTries=0;
 function scanWifi(){
+  showM('cm','Skenuji Wi-Fi sítě…',true);
+  scanTries=0;
+  fetch('/api/wifi/scan?start=1').then(function(r){return r.json();}).then(function(d){
+    if(!d.ok){showM('cm','Scan selhal: '+(d.error||''),false);return;}
+    setTimeout(pollScan,1500);
+  }).catch(function(){showM('cm','Scan selhal (chyba komunikace)',false);});
+}
+function pollScan(){
   fetch('/api/wifi/scan').then(function(r){return r.json();}).then(function(d){
     if(!d.ok){showM('cm','Scan selhal: '+(d.error||''),false);return;}
+    if(d.scanning){
+      if(++scanTries>20){showM('cm','Scan nedoběhl (timeout)',false);return;}
+      setTimeout(pollScan,1000);return;
+    }
     var sel=document.getElementById('c-scan');
     sel.innerHTML='<option value="">-- Ručně zadejte SSID nebo vyberte síť --</option>';
     (d.networks||[]).forEach(function(n){
@@ -143,7 +156,11 @@ function scanWifi(){
       sel.appendChild(o);
     });
     showM('cm','WiFi scan dokončen, nalezeno sítí: '+((d.networks||[]).length),true);
-  }).catch(function(){showM('cm','Scan selhal (chyba komunikace)',false);});
+  }).catch(function(){
+    // The radio hops channels while scanning; a lost request is normal - retry.
+    if(++scanTries>20){showM('cm','Scan selhal (chyba komunikace)',false);return;}
+    setTimeout(pollScan,1000);
+  });
 }
 
 function saveCfg(){
@@ -453,23 +470,55 @@ void WebUI::handleApiRestart() {
 }
 
 
+// GET /api/wifi/scan?start=1  -> start an async scan, returns {"ok":true,"scanning":true}
+// GET /api/wifi/scan          -> {"scanning":true} while running, then the network list.
+// Asynchronous on purpose: a blocking scan holds the HTTP request for seconds while
+// the radio hops channels, and phones / captive-portal browsers drop the request.
 void WebUI::handleApiWifiScan() {
   if (wifi_ == nullptr) {
     server_.send(503, "application/json", F("{\"ok\":false,\"error\":\"wifi not ready\"}"));
     return;
   }
 
-  const int count = WiFi.scanNetworks(false, true);
-  if (count < 0) {
-    server_.send(500, "application/json", F("{\"ok\":false,\"error\":\"scan failed\"}"));
+  const bool start = server_.hasArg("start");
+  int state = WiFi.scanComplete();  // >=0 results, -1 running, -2 not started/failed
+
+  if (start || state == WIFI_SCAN_FAILED) {
+    if (state == WIFI_SCAN_RUNNING) {
+      server_.send(200, "application/json", F("{\"ok\":true,\"scanning\":true}"));
+      return;
+    }
+    WiFi.scanDelete();
+    if ((WiFi.getMode() & WIFI_MODE_STA) == 0) {
+      WiFi.mode(WiFi.getMode() == WIFI_MODE_AP ? WIFI_AP_STA : WIFI_STA);
+    }
+    state = WiFi.scanNetworks(true /*async*/, true /*show hidden*/);
+    if (state == WIFI_SCAN_FAILED) {
+      ZO_LOGW("Wi-Fi scan start failed (mode=%d status=%d)", static_cast<int>(WiFi.getMode()),
+              static_cast<int>(WiFi.status()));
+      server_.send(500, "application/json", F("{\"ok\":false,\"error\":\"scan start failed\"}"));
+      return;
+    }
+    ZO_LOGI("Wi-Fi scan started");
+    server_.send(200, "application/json", F("{\"ok\":true,\"scanning\":true}"));
     return;
   }
 
+  if (state == WIFI_SCAN_RUNNING) {
+    server_.send(200, "application/json", F("{\"ok\":true,\"scanning\":true}"));
+    return;
+  }
+
+  const int count = state;
+  ZO_LOGI("Wi-Fi scan done: %d networks", count);
   String json;
   json.reserve(1024);
   json = F("{\"ok\":true,\"networks\":[");
   for (int i = 0; i < count; ++i) {
-    if (i > 0) {
+    if (WiFi.SSID(i).isEmpty()) {
+      continue;  // hidden network, nothing to pick
+    }
+    if (json[json.length() - 1] != '[') {
       json += ',';
     }
     json += F("{\"ssid\":\"");
