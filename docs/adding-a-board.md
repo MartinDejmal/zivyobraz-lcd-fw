@@ -71,7 +71,7 @@ kopie `include/boards/waveshare_s3_lcd7.h` s jejím rozlišením, piny `ZO_RGB_*
 
 ## 2. Displej, pro který backend ještě není
 
-1. Přidat konstantu do `include/board_defs.h` (`#define ZO_BACKEND_XYZ 4`).
+1. Přidat konstantu do `include/board_defs.h` (`#define ZO_BACKEND_XYZ 5`, další volné číslo).
 2. Napsat třídu implementující `IDisplay` (`src/display/display_hal.h`):
    `begin`, `clear`, `drawTestPattern`, `drawStatusScreen`, `renderIndexed`, `setBacklight`.
    Celý `.cpp` obalit `#if ZO_DISPLAY_BACKEND == ZO_BACKEND_XYZ … #endif`, aby se
