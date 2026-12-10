@@ -30,19 +30,18 @@ rem --- pioarduino jadro (jednou) ----------------------------------------------
 rem Platforma pioarduino si pri buildu instaluje do .platformio\penv vlastni jadro
 rem PlatformIO 6.1.18. Kdyz bezi build pres pio.exe z tehoz prostredi, Windows ho
 rem nedovoli prepsat a build skonci "Failed to install Python dependencies".
-rem Proto ho nainstalujeme predem pres python.exe, dokud pio.exe nebezi.
+rem Po nepovedenem pokusu muze navic chybet certifi a pio.exe pak vubec nenajede.
+rem Proto se jadro zkontroluje a pripadne doinstaluje pres python.exe predem.
+rem Pozor: zadne bloky se zavorkami - zavorka v textu by blok v cmd ukoncila.
 set "PENV_PY=%USERPROFILE%\.platformio\penv\Scripts\python.exe"
-if exist "%PENV_PY%" (
-  rem Spravna verze A jde opravdu nacist (po nepovedene instalaci muze chybet
-  rem treba certifi - pak pio.exe spadne na ModuleNotFoundError).
-  "%PENV_PY%" -c "import sys, platformio, certifi, charset_normalizer, platformio.package.download; sys.exit(0 if platformio.__version__=='6.1.18' else 1)" >nul 2>nul
-  if errorlevel 1 (
-    echo Instaluji / opravuji jadro PlatformIO pro pioarduino ^(6.1.18^)...
-    echo Pokud to selze, zavri VS Code a spust build znovu.
-    "%PENV_PY%" -m pip install -U "platformio @ https://github.com/pioarduino/platformio-core/archive/refs/tags/v6.1.18.zip" certifi charset-normalizer
-    echo.
-  )
-)
+if not exist "%PENV_PY%" goto penv_done
+"%PENV_PY%" -c "import sys, platformio, certifi, charset_normalizer, platformio.package.download; sys.exit(0 if platformio.__version__=='6.1.18' else 1)" >nul 2>nul
+if not errorlevel 1 goto penv_done
+echo Instaluji / opravuji jadro PlatformIO pro pioarduino 6.1.18 ...
+echo Pokud to selze, zavri VS Code a spust build znovu.
+"%PENV_PY%" -m pip install -U "platformio @ https://github.com/pioarduino/platformio-core/archive/refs/tags/v6.1.18.zip" certifi charset-normalizer
+echo.
+:penv_done
 
 rem --- nacist desky z platformio.ini -------------------------------------------
 set COUNT=0
