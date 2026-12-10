@@ -16,13 +16,6 @@ namespace zivyobraz {
 #define ZO_BUILD_DATE __DATE__ " " __TIME__
 #endif
 
-enum class DisplayType : uint8_t {
-  St7789,
-  SharpMip,
-  Ili9488,
-  Unknown,
-};
-
 struct SpiPins {
   int8_t mosi;
   int8_t sclk;
@@ -33,7 +26,8 @@ struct SpiPins {
 };
 
 struct DisplayConfig {
-  DisplayType type;
+  const char* typeName;  // reported to the server as display.type (ZO_DISPLAY_TYPE)
+  bool round;            // round panel: corners are not visible
   uint16_t width;
   uint16_t height;
   SpiPins pins;

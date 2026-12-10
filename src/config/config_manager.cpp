@@ -2,6 +2,7 @@
 
 #include <Preferences.h>
 
+#include "board.h"
 #include "diagnostics/log.h"
 
 namespace zivyobraz::config {
@@ -122,49 +123,22 @@ bool ConfigManager::setServer(const String& host, bool useHttps) {
 }
 
 void ConfigManager::loadDefaults() {
-#if defined(ZO_DISPLAY_SHARP_MIP)
-  cfg_.boardName = "esp32c3-sharp-ls027b7dh01";
-  cfg_.display.type = DisplayType::SharpMip;
-  cfg_.display.width = 400;
-  cfg_.display.height = 240;
-  cfg_.display.rotation = 0;
+  // Board-specific defaults come from the board header selected by the env
+  // (include/boards/<board>.h via ZO_BOARD_HEADER).
+  cfg_.boardName = ZO_BOARD_NAME;
+  cfg_.display.typeName = ZO_DISPLAY_TYPE;
+  cfg_.display.round = ZO_DISPLAY_ROUND != 0;
+  cfg_.display.width = ZO_DISPLAY_WIDTH;
+  cfg_.display.height = ZO_DISPLAY_HEIGHT;
+  cfg_.display.rotation = ZO_DISPLAY_ROTATION;
   cfg_.display.pins = {
-      .mosi = 7,
-      .sclk = 6,
-      .cs = 3,
-      .dc = -1,  // DISP pin (SpiPins.dc reused): HIGH=display on, -1=always on
-      .rst = -1,
-      .bl = -1,  // no backlight (reflective display)
+      .mosi = ZO_PIN_MOSI,
+      .sclk = ZO_PIN_SCLK,
+      .cs = ZO_PIN_CS,
+      .dc = ZO_PIN_DC,
+      .rst = ZO_PIN_RST,
+      .bl = ZO_PIN_BL,
   };
-#elif defined(ZO_DISPLAY_ILI9488)
-  cfg_.boardName = "LaskaKit-ESPD-35";
-  cfg_.display.type = DisplayType::Ili9488;
-  cfg_.display.width = 480;
-  cfg_.display.height = 320;
-  cfg_.display.rotation = 1;
-  cfg_.display.pins = {
-      .mosi = 11,
-      .sclk = 12,
-      .cs = 48,
-      .dc = 47,
-      .rst = -1,  // RST connected to EN pin
-      .bl = 45,
-  };
-#else
-  cfg_.boardName = "esp32dev";
-  cfg_.display.type = DisplayType::St7789;
-  cfg_.display.width = 240;
-  cfg_.display.height = 240;
-  cfg_.display.rotation = 0;
-  cfg_.display.pins = {
-      .mosi = 23,
-      .sclk = 18,
-      .cs = -1,
-      .dc = 16,
-      .rst = 17,
-      .bl = 4,
-  };
-#endif
 
   cfg_.wifi.ssid = "";
   cfg_.wifi.password = "";

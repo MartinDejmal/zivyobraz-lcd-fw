@@ -1,4 +1,8 @@
-#include "st7789_display.h"
+#include "board.h"
+
+#if ZO_DISPLAY_BACKEND == ZO_BACKEND_TFT_ESPI
+
+#include "tft_espi_display.h"
 
 #include <memory>
 
@@ -6,7 +10,7 @@
 
 namespace zivyobraz::display {
 
-bool St7789Display::begin(const DisplayConfig& cfg) {
+bool TftEspiDisplay::begin(const DisplayConfig& cfg) {
   cfg_ = cfg;
   // TFT_eSPI uses compile-time pin configuration (TFT_MOSI, TFT_SCLK, TFT_CS,
   // TFT_DC, TFT_RST) defined via build flags in platformio.ini.
@@ -22,20 +26,20 @@ bool St7789Display::begin(const DisplayConfig& cfg) {
   }
 
   initialized_ = true;
-  ZO_LOGI("ST7789 initialized %ux%u (pins: mosi=%d sclk=%d cs=%d dc=%d rst=%d bl=%d)",
-          cfg_.width, cfg_.height, cfg_.pins.mosi, cfg_.pins.sclk, cfg_.pins.cs, cfg_.pins.dc,
+  ZO_LOGI("TFT_eSPI %s initialized %ux%u (pins: mosi=%d sclk=%d cs=%d dc=%d rst=%d bl=%d)",
+          cfg_.typeName, cfg_.width, cfg_.height, cfg_.pins.mosi, cfg_.pins.sclk, cfg_.pins.cs, cfg_.pins.dc,
           cfg_.pins.rst, cfg_.pins.bl);
   return true;
 }
 
-void St7789Display::clear(uint16_t color565) {
+void TftEspiDisplay::clear(uint16_t color565) {
   if (!initialized_) {
     return;
   }
   tft_->fillScreen(color565);
 }
 
-void St7789Display::drawTestPattern() {
+void TftEspiDisplay::drawTestPattern() {
   if (!initialized_) {
     return;
   }
@@ -47,7 +51,7 @@ void St7789Display::drawTestPattern() {
   tft_->fillRect(cfg_.width / 2, cfg_.height / 2, cfg_.width / 2, cfg_.height / 2, TFT_YELLOW);
 }
 
-void St7789Display::drawStatusScreen(const StatusSnapshot& status) {
+void TftEspiDisplay::drawStatusScreen(const StatusSnapshot& status) {
   if (!initialized_) {
     return;
   }
@@ -116,8 +120,8 @@ void St7789Display::drawStatusScreen(const StatusSnapshot& status) {
   tft_->printf("Render:%s", status.renderResult.c_str());
 }
 
-bool St7789Display::renderIndexed(const image::IndexedFramebuffer& framebuffer, int8_t rotate,
-                                  bool partialRefresh) {
+bool TftEspiDisplay::renderIndexed(const image::IndexedFramebuffer& framebuffer, int8_t rotate,
+                                   bool partialRefresh) {
   if (!initialized_) {
     return false;
   }
@@ -150,14 +154,14 @@ bool St7789Display::renderIndexed(const image::IndexedFramebuffer& framebuffer, 
   return true;
 }
 
-void St7789Display::setBacklight(bool on) {
+void TftEspiDisplay::setBacklight(bool on) {
   if (cfg_.pins.bl < 0) {
     return;
   }
   digitalWrite(cfg_.pins.bl, on ? HIGH : LOW);
 }
 
-uint16_t St7789Display::mapColorIndex(uint8_t colorIndex) const {
+uint16_t TftEspiDisplay::mapColorIndex(uint8_t colorIndex) const {
   switch (colorIndex) {
     case 0:
       return TFT_WHITE;
@@ -178,8 +182,8 @@ uint16_t St7789Display::mapColorIndex(uint8_t colorIndex) const {
   }
 }
 
-bool St7789Display::mapCoordinates(uint16_t srcX, uint16_t srcY, int8_t rotate, uint16_t& outX,
-                                   uint16_t& outY) const {
+bool TftEspiDisplay::mapCoordinates(uint16_t srcX, uint16_t srcY, int8_t rotate, uint16_t& outX,
+                                    uint16_t& outY) const {
   if (srcX >= cfg_.width || srcY >= cfg_.height) {
     return false;
   }
@@ -210,3 +214,5 @@ bool St7789Display::mapCoordinates(uint16_t srcX, uint16_t srcY, int8_t rotate, 
 }
 
 }  // namespace zivyobraz::display
+
+#endif  // ZO_DISPLAY_BACKEND == ZO_BACKEND_TFT_ESPI

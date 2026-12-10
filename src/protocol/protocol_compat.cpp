@@ -116,7 +116,7 @@ RequestMetadata ProtocolCompatService::buildMetadataPayload() const {
   payload.ipAddress = WiFi.localIP().toString();
   payload.mac = WiFi.macAddress();
   payload.rssi = WiFi.RSSI();
-  payload.displayType = "st7789";
+  payload.displayType = cfg_.display.typeName;
   payload.displayWidth = cfg_.display.width;
   payload.displayHeight = cfg_.display.height;
   payload.displayColorType = "7C";

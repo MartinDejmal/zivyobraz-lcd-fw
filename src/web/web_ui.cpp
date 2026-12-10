@@ -527,7 +527,7 @@ void WebUI::handleCaptiveRedirect() {
 // ---------------------------------------------------------------------------
 
 void WebUI::colorIndexToRgb(uint8_t index, uint8_t& r, uint8_t& g, uint8_t& b) {
-  // Matches the mapping in St7789Display::mapColorIndex().
+  // Matches the mapping in the display backends (mapColorIndex()).
   switch (index) {
     case 0: r = 255; g = 255; b = 255; return;  // WHITE
     case 1: r = 0;   g = 0;   b = 0;   return;  // BLACK

@@ -4,30 +4,17 @@
 #include "config/config_manager.h"
 #include "core/boot.h"
 #include "diagnostics/log.h"
+#include "display/display_factory.h"
 #include "net/wifi_manager.h"
 #include "project_config.h"
 #include "protocol/protocol_compat.h"
 #include "runtime/scheduler.h"
 #include "web/web_ui.h"
 
-#if defined(ZO_DISPLAY_SHARP_MIP)
-#include "display/sharp_mip_display.h"
-#elif defined(ZO_DISPLAY_ILI9488)
-#include "display/ili9488_display.h"
-#else
-#include "display/st7789_display.h"
-#endif
-
 namespace {
 
 zivyobraz::config::ConfigManager* gConfig = nullptr;
-#if defined(ZO_DISPLAY_SHARP_MIP)
-zivyobraz::display::SharpMipDisplay* gDisplay = nullptr;
-#elif defined(ZO_DISPLAY_ILI9488)
-zivyobraz::display::Ili9488Display* gDisplay = nullptr;
-#else
-zivyobraz::display::St7789Display* gDisplay = nullptr;
-#endif
+zivyobraz::display::IDisplay* gDisplay = nullptr;
 zivyobraz::net::WifiManager* gWifi = nullptr;
 zivyobraz::protocol::ProtocolCompatService* gProtocol = nullptr;
 zivyobraz::runtime::Scheduler* gScheduler = nullptr;
@@ -41,14 +28,7 @@ void setup() {
   zivyobraz::core::initSerial();
   try {
     gConfig = new (std::nothrow) zivyobraz::config::ConfigManager();
-    gDisplay = new (std::nothrow)
-#if defined(ZO_DISPLAY_SHARP_MIP)
-        zivyobraz::display::SharpMipDisplay();
-#elif defined(ZO_DISPLAY_ILI9488)
-        zivyobraz::display::Ili9488Display();
-#else
-        zivyobraz::display::St7789Display();
-#endif
+    gDisplay = zivyobraz::display::createDisplay();
     gWifi = new (std::nothrow) zivyobraz::net::WifiManager();
     gProtocol = new (std::nothrow) zivyobraz::protocol::ProtocolCompatService();
     gScheduler = new (std::nothrow) zivyobraz::runtime::Scheduler();

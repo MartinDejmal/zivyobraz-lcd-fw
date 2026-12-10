@@ -1,0 +1,17 @@
+#pragma once
+// Waveshare ESP32-S3-Touch-LCD-2.8C (round 480x480 IPS, ST7701 RGB, GT911 touch).
+// ESP32-S3R8: 16 MB flash, 8 MB OPI PSRAM (required - the framebuffer lives there).
+// PlatformIO env: Waveshare-ESP32-S3-Touch-LCD-2_8C
+
+#define ZO_BOARD_NAME "Waveshare-ESP32-S3-Touch-LCD-2.8C"
+#define ZO_DISPLAY_BACKEND ZO_BACKEND_ST7701_RGB
+#define ZO_DISPLAY_TYPE "st7701"
+#define ZO_DISPLAY_WIDTH 480
+#define ZO_DISPLAY_HEIGHT 480
+#define ZO_DISPLAY_ROTATION 0
+#define ZO_DISPLAY_ROUND 1
+
+#define ZO_ST7701_PANEL ZO_ST7701_PANEL_WAVESHARE_28C
+#define ZO_PIN_BL 6
+// Pins are shared with the 2.1" board, see src/display/st7701/st7701_pins.h.
+// Only the panel init sequence and the vertical timing differ.
