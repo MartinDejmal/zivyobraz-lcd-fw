@@ -22,7 +22,7 @@ Piny a parametry každé desky jsou v `include/boards/<deska>.h`. Waveshare desk
 ```bash
 pio run            # všechny desky z default_envs
 ./build_all.sh     # totéž (Linux/macOS)
-build_all.bat      # totéž (Windows, dvojklik)
+build_firmware.bat # Windows: nabídka, vybereš desku (nebo A = všechny)
 ```
 
 Po každém buildu skript `scripts/export_firmware.py` uloží výsledek do `firmware/<env>/`:
@@ -49,7 +49,7 @@ pio run -e LaskaKit-ESPD-35 -t upload
 pio device monitor -b 115200
 ```
 
-Windows: `build_all.bat LaskaKit-ESPD-35`.
+Windows: `build_firmware.bat LaskaKit-ESPD-35`.
 
 ## GitHub Actions
 
