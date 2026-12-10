@@ -32,9 +32,14 @@
 - Signaturový probe (`PNG/Z1/Z2/Z3`) v okně `probeLimit`.
 - Dekódování `Z1/Z2/Z3` do `IndexedFramebuffer`.
 
-### Display
-- `src/display/display_hal.h`, `src/display/st7789_display.*`
-- HAL rozhraní + ST7789 implementace přes Adafruit ST7789/GFX.
+### Deska a display
+- `include/board.h` + `include/boards/<deska>.h`: vše, co je specifické pro desku (název, backend displeje, rozlišení, kulatý/hranatý, piny). Env v `platformio.ini` vybírá hlavičku přes `ZO_BOARD_HEADER`.
+- `src/display/display_hal.h`: rozhraní `IDisplay`.
+- `src/display/display_factory.*`: vytvoří backend podle `ZO_DISPLAY_BACKEND`, `main.cpp` pracuje jen s `IDisplay`.
+- Backendy (kompiluje se vždy jen ten zvolený):
+  - `tft_espi_display.*` – SPI TFT přes TFT_eSPI (ST7789, ILI9488); TFT_eSPI čte nastavení z hlavičky desky přes `include/tft_setup.h`.
+  - `sharp_mip_display.*` – Sharp Memory-in-Pixel přes U8g2.
+  - `st7701/*` – ST7701 RGB panel přes `esp_lcd` (Waveshare kulaté 480×480), framebuffer v PSRAM + bounce buffery, text přes Adafruit GFX.
 - Render indexovaných barev (0..6) na RGB565 a mapování souřadnic podle rotace.
 
 ### Runtime orchestrace

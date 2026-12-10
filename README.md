@@ -1,15 +1,15 @@
-# Živý obraz LCD firmware (ESP32 + ST7789)
+# Živý obraz LCD firmware (ESP32 + LCD/TFT displeje)
 
-Firmware pro ESP32 (Arduino / PlatformIO), který se periodicky připojuje k serveru Živý obraz, stahuje obrazová data a vykresluje je na TFT displej ST7789. Projekt obsahuje i lokální webové rozhraní pro konfiguraci, stav zařízení a náhled posledního framebufferu.
+Firmware pro ESP32 (Arduino / PlatformIO), který se periodicky připojuje k serveru Živý obraz, stahuje obrazová data a vykresluje je na LCD/TFT displej. Projekt obsahuje i lokální webové rozhraní pro konfiguraci, stav zařízení a náhled posledního framebufferu.
 
-Aktuálně jde o funkční základ se serverovou synchronizací, dekódováním formátů Z1/Z2/Z3 a renderem na ST7789. Některé části protokolu a roadmap položky zatím nejsou dokončené (viz omezení níže).
+Aktuálně jde o funkční základ se serverovou synchronizací, dekódováním formátů Z1/Z2/Z3 a renderem na podporované displeje (viz tabulka níže). Některé části protokolu a roadmap položky zatím nejsou dokončené (viz omezení níže).
 
 ## Hlavní funkce
 
 - Periodický sync přes HTTP/HTTPS `POST /index.php?timestampCheck={0|1}` s hlavičkou `X-API-Key`.
 - Parsování řídicích hlaviček (`Timestamp`, `PreciseSleep`, `Rotate`, `PartialRefresh`, `ShowNoWifiError`, `X-OTA-Update`).
 - Dekódování obrazových streamů `Z1`, `Z2`, `Z3` do interního indexovaného framebufferu.
-- Render framebufferu do ST7789 (včetně rotace podle hlavičky `Rotate`).
+- Render framebufferu na displej (včetně rotace podle hlavičky `Rotate`).
 - Wi-Fi STA režim + fallback do captive AP portálu při chybějící/selhané konfiguraci.
 - Web UI na portu 80 (`/`, `/api/status`, `/api/config`, `/api/preview.bmp`, `/api/log`, `/api/wifi/scan`, `/api/restart`).
 
@@ -19,7 +19,8 @@ Aktuálně jde o funkční základ se serverovou synchronizací, dekódováním 
 - `src/runtime/scheduler.*`: periodický orchestration cyklu Wi-Fi -> protocol sync -> decode -> render -> timestamp commit.
 - `src/protocol/*`: request/response kompatibilita a streamování HTTP body.
 - `src/image/*`: signaturový probe a dekódování `Z1/Z2/Z3`.
-- `src/display/*`: HAL + ST7789 backend.
+- `include/boards/*`: definice desek (piny, displej, backend) – jedna hlavička na desku.
+- `src/display/*`: HAL + backendy (TFT_eSPI, Sharp MIP, ST7701 RGB) a factory.
 - `src/net/wifi_manager.*`: STA připojení, reconnect, AP portal a captive DNS.
 - `src/config/config_manager.*`: runtime konfigurace + perzistence v NVS (`Preferences`).
 - `src/web/web_ui.*`: SPA + REST endpointy pro správu zařízení.
@@ -37,15 +38,29 @@ Výchozí hodnoty jsou v `ConfigManager::loadDefaults()` a část konfigurace je
 ## Getting started
 
 1. Otevřete projekt v PlatformIO.
-2. Zkontrolujte `platformio.ini` environment `esp32dev`.
+2. Vyberte env své desky v `platformio.ini` (tabulka níže).
 3. Připojte ESP32 (default serial/upload 115200).
 4. Nahrajte firmware.
 5. Po startu sledujte Serial monitor.
    - Pokud není nastavena Wi-Fi, zařízení spustí captive AP (SSID ve tvaru `<device>-<hex>`, heslo `zivyobraz-setup`).
 6. Otevřete web UI na `http://<ip-adresa-zarizeni>/` a nastavte Wi-Fi + server.
 
+## Podporované desky
+
+| Env | Deska | Displej |
+|---|---|---|
+| `esp32dev` | ESP32 DevKit | ST7789 240×240 |
+| `esp32c3-sharp-ls027b7dh01` | ESP32-C3 | Sharp LS027B7DH01 400×240 |
+| `LaskaKit-ESPD-35` | LaskaKit ESPD-3.5 | ILI9488 480×320 |
+| `Waveshare-ESP32-S3-Touch-LCD-2_1` | Waveshare ESP32-S3-Touch-LCD-2.1 | kulatý ST7701 480×480 |
+| `Waveshare-ESP32-S3-Touch-LCD-2_8C` | Waveshare ESP32-S3-Touch-LCD-2.8C | kulatý ST7701 480×480 |
+
+Přidání další desky: [`docs/adding-a-board.md`](docs/adding-a-board.md).
+
 ## Build / flash / run
 
+`pio run` (nebo `build_all.bat` / `build_all.sh`) sestaví všechny desky a do `firmware/<env>/` uloží
+pro každou samostatný `.bin` (aplikace) a `_full.bin` (vše v jednom, nahrává se na 0x0).
 Podrobný postup je v `docs/build-and-run.md`.
 
 ## Dokumentace

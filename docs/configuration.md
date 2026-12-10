@@ -4,7 +4,7 @@
 
 Definice je v `include/project_config.h`:
 - `boardName`
-- `display` (`type`, `width`, `height`, `pins`, `rotation`)
+- `display` (`typeName`, `round`, `width`, `height`, `pins`, `rotation`)
 - `wifi` (`ssid`, `password`)
 - `server` (`host`, `useHttps`, `endpointPath`)
 - `versions` (`fwVersion`, `apiVersion`)
@@ -15,8 +15,7 @@ Definice je v `include/project_config.h`:
 ## Výchozí hodnoty
 
 Nastavuje `ConfigManager::loadDefaults()`:
-- board: `esp32dev`
-- display: ST7789, 240x240, rotace 0, výchozí SPI pinout (MOSI 23, SCLK 18, DC 16, RST 17, BL 4, CS -1)
+- board a display: z hlavičky desky `include/boards/<deska>.h` (`ZO_BOARD_NAME`, `ZO_DISPLAY_*`, `ZO_PIN_*`), viz [`adding-a-board.md`](adding-a-board.md)
 - server: `cdn.zivyobraz.eu`, HTTPS zapnuto, path `/index.php`
 - Wi-Fi: prázdné SSID/password
 - API key: při startu validace; pokud chybí/invalid, vygeneruje se nový 8-digit key
@@ -35,6 +34,7 @@ Ukládá se namespace `zo_cfg`, klíče:
 ## Build-time přepínače
 
 `platformio.ini` definuje:
+- `ZO_BOARD_HEADER` (per env) – která hlavička desky se použije
 - `ZO_FW_VERSION`, `ZO_API_VERSION`, `ZO_BUILD_DATE`
 - feature flagy (`ZO_FEATURE_WIFI`, `ZO_FEATURE_HTTPS`, `ZO_FEATURE_OTA`)
 - `PROTOCOL_WIRE_DEBUG`
