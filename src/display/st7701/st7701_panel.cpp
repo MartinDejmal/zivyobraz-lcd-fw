@@ -209,7 +209,9 @@ void St7701Panel::setBacklight(uint8_t percent) {
 
 bool St7701Panel::initExpander() {
   Wire.begin(kPinI2cSda, kPinI2cScl, 400000);
-  if (!gExpander.begin(kTcaAddress)) {
+  // Everything high except the buzzer: a high EXIO8 makes the board beep.
+  const uint8_t initial = static_cast<uint8_t>(0xFF & ~(1u << (kExioBuzzer - 1)));
+  if (!gExpander.begin(kTcaAddress, initial)) {
     return false;
   }
   // Panel hardware reset via EXIO1.

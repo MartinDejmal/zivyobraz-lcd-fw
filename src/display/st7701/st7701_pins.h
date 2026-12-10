@@ -31,5 +31,6 @@ constexpr uint8_t kTcaAddress = 0x20;
 constexpr uint8_t kExioLcdRst = 1;
 constexpr uint8_t kExioTouchRst = 2;
 constexpr uint8_t kExioLcdCs = 3;
+constexpr uint8_t kExioBuzzer = 8;  // on-board buzzer, active high - must be held low
 
 }  // namespace zivyobraz::display::st7701

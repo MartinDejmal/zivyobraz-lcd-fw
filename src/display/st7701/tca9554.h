@@ -8,7 +8,9 @@ namespace zivyobraz::display::st7701 {
 // Wire must already be started on the board's I2C pins.
 class Tca9554 {
  public:
-  bool begin(uint8_t address);              // all pins outputs, all high
+  // All pins outputs, levels from initialOutput (bit n-1 = EXIOn). The output
+  // register is written before the pins become outputs, so no line glitches.
+  bool begin(uint8_t address, uint8_t initialOutput = 0xFF);
   bool setPin(uint8_t exioPin, bool high);  // exioPin 1..8 (Waveshare numbering)
 
  private:

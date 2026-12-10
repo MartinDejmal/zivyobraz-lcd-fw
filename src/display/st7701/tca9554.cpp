@@ -15,10 +15,10 @@ constexpr uint8_t kRegOutput = 0x01;
 constexpr uint8_t kRegConfig = 0x03;
 }  // namespace
 
-bool Tca9554::begin(uint8_t address) {
+bool Tca9554::begin(uint8_t address, uint8_t initialOutput) {
   address_ = address;
-  output_ = 0xFF;
-  const bool ok = writeReg(kRegConfig, 0x00) && writeReg(kRegOutput, output_);
+  output_ = initialOutput;
+  const bool ok = writeReg(kRegOutput, output_) && writeReg(kRegConfig, 0x00);
   if (!ok) {
     ZO_LOGE("TCA9554 at 0x%02X did not answer", address_);
   }
