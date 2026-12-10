@@ -33,11 +33,13 @@ rem nedovoli prepsat a build skonci "Failed to install Python dependencies".
 rem Proto ho nainstalujeme predem pres python.exe, dokud pio.exe nebezi.
 set "PENV_PY=%USERPROFILE%\.platformio\penv\Scripts\python.exe"
 if exist "%PENV_PY%" (
-  "%PENV_PY%" -c "import platformio,sys; sys.exit(0 if platformio.__version__=='6.1.18' else 1)" >nul 2>nul
+  rem Spravna verze A jde opravdu nacist (po nepovedene instalaci muze chybet
+  rem treba certifi - pak pio.exe spadne na ModuleNotFoundError).
+  "%PENV_PY%" -c "import sys, platformio, certifi, charset_normalizer, platformio.package.download; sys.exit(0 if platformio.__version__=='6.1.18' else 1)" >nul 2>nul
   if errorlevel 1 (
-    echo Instaluji jadro PlatformIO pro pioarduino ^(6.1.18^), jen poprve...
+    echo Instaluji / opravuji jadro PlatformIO pro pioarduino ^(6.1.18^)...
     echo Pokud to selze, zavri VS Code a spust build znovu.
-    "%PENV_PY%" -m pip install -U "platformio @ https://github.com/pioarduino/platformio-core/archive/refs/tags/v6.1.18.zip"
+    "%PENV_PY%" -m pip install -U "platformio @ https://github.com/pioarduino/platformio-core/archive/refs/tags/v6.1.18.zip" certifi charset-normalizer
     echo.
   )
 )
