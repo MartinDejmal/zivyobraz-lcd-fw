@@ -2,7 +2,7 @@
 
 Firmware pro ESP32 (Arduino / PlatformIO), který se periodicky připojuje k serveru Živý obraz, stahuje obrazová data a vykresluje je na LCD/TFT displej. Projekt obsahuje i lokální webové rozhraní pro konfiguraci, stav zařízení a náhled posledního framebufferu.
 
-Funkčně odpovídá e-ink firmwaru zivyobraz-fw 3.2 (serveru se hlásí jako `apiVersion` 3.2): formáty PNG/Z1/Z2/Z3, interval podle `PreciseSleep`, OTA, I2C senzory, Improv Wi-Fi a stejná data o zařízení. Co je u LCD jinak, je v [`docs/zivyobraz-3.2-funkce.md`](docs/zivyobraz-3.2-funkce.md).
+Funkčně odpovídá e-ink firmwaru zivyobraz-fw 3.2 (serveru se hlásí jako verze 3.2): formáty PNG/Z1/Z2/Z3, interval podle `PreciseSleep`, I2C senzory, Improv Wi-Fi a stejná data o zařízení. Co je u LCD jinak, je v [`docs/zivyobraz-3.2-funkce.md`](docs/zivyobraz-3.2-funkce.md).
 
 ## Hlavní funkce
 
@@ -10,7 +10,7 @@ Funkčně odpovídá e-ink firmwaru zivyobraz-fw 3.2 (serveru se hlásí jako `a
 - Parsování řídicích hlaviček (`Timestamp`, `PreciseSleep`, `Rotate`, `PartialRefresh`, `ShowNoWifiError`, `ForceWifiFullScan`, `X-OTA-Update`).
 - Dekódování obrazových streamů `PNG` (pngle), `Z1`, `Z2`, `Z3` do interního indexovaného framebufferu.
 - Interval synchronizace podle hlavičky `PreciseSleep` (15 s až 24 h, bez hlavičky 90 s).
-- OTA aktualizace firmwaru podle hlavičky `X-OTA-Update`.
+- OTA aktualizace podle hlavičky `X-OTA-Update` – připravená, zatím vypnutá (`ZO_FEATURE_OTA=0`).
 - I2C senzory SHT4x, BME280, SCD4x, STCC4 (na deskách s `ZO_I2C_SDA/SCL`), napětí baterie, teplota čipu.
 - Improv Wi-Fi přes sériovou linku (nastavení Wi-Fi z webového flasheru).
 - Render framebufferu na displej (včetně rotace podle hlavičky `Rotate`).

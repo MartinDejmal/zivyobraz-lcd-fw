@@ -36,7 +36,7 @@ Po každém buildu skript `scripts/export_firmware.py` uloží výsledek do `fir
 Nahrání sloučeného souboru z příkazové řádky:
 
 ```bash
-esptool.py --chip esp32s3 write_flash 0x0 firmware/LaskaKit-ESPD-35/zivyobraz-lcd_LaskaKit-ESPD-35_v3.0_full.bin
+esptool.py --chip esp32s3 write_flash 0x0 firmware/LaskaKit-ESPD-35/zivyobraz-lcd_LaskaKit-ESPD-35_v3.2_full.bin
 ```
 
 Nebo přes webový flasher (např. esp32flasher.chiptron.cz) – stačí vybrat `_full.bin` a adresu 0x0.

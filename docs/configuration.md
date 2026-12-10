@@ -36,7 +36,7 @@ Ukládá se namespace `zo_cfg`, klíče:
 `platformio.ini` definuje:
 - `ZO_BOARD_HEADER` (per env) – která hlavička desky se použije
 - `ZO_FW_VERSION`, `ZO_API_VERSION`, `ZO_BUILD_DATE`
-- feature flagy (`ZO_FEATURE_WIFI`, `ZO_FEATURE_HTTPS`, `ZO_FEATURE_OTA` – OTA je zapnuté, `0` ho vypne)
+- feature flagy (`ZO_FEATURE_WIFI`, `ZO_FEATURE_HTTPS`, `ZO_FEATURE_OTA` – OTA je zatím vypnuté, `1` ho zapne)
 - `PROTOCOL_WIRE_DEBUG`
 
 `PROTOCOL_WIRE_DEBUG=1` zapíná wire debug default už v konfiguraci.

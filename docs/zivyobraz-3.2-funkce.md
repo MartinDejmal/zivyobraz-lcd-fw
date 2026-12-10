@@ -1,8 +1,7 @@
 # Funkce převzaté ze zivyobraz-fw 3.2
 
 LCD firmware je samostatný kód. Se zivyobraz-fw (e-ink) sdílí protokol, ne zdrojáky.
-Funkčně ale odpovídá verzi 3.2, a proto serveru posílá `apiVersion` 3.2.
-`fwVersion` je vlastní verze LCD firmwaru.
+Funkčně ale odpovídá verzi 3.2, a proto se serveru hlásí jako `fwVersion` i `apiVersion` 3.2.
 
 ## Přehled
 
@@ -10,7 +9,7 @@ Funkčně ale odpovídá verzi 3.2, a proto serveru posílá `apiVersion` 3.2.
 |---|---|---|
 | PNG | pngle, převod na barvy displeje | pngle, převod na 7 barev (stejné prahy jako typ 7C) |
 | `PreciseSleep` | délka hlubokého spánku | interval synchronizace, omezený na 15 s až 24 h |
-| `X-OTA-Update` | HTTPUpdate, restart | HTTPUpdate, restart; posílá `x-ESP32-version: <deska>/<fw>`; po selhání pauza 1 h pro stejnou URL |
+| `X-OTA-Update` | HTTPUpdate, restart | **zatím vypnuto** (`ZO_FEATURE_OTA=0`, hlavička se jen zaloguje). Po zapnutí: HTTPUpdate, restart; posílá `x-ESP32-version: <deska>/<fw>`; po selhání pauza 1 h pro stejnou URL |
 | `ForceWifiFullScan` | smaže cache BSSID/kanálu pro rychlé probuzení | přijme a zaloguje (LCD nespí a žádnou cache nemá) |
 | Senzory SHT4x / BME280 / SCD4x / STCC4 | měření po probuzení, CO2 single-shot (čekání až 35 s) | stejné senzory; CO2 senzory běží kontinuálně, čtení nikdy neblokuje web UI |
 | JSON `system.cpuTemp` | ano | ano |
